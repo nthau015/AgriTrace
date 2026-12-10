@@ -1,0 +1,237 @@
+@model HomeLandingViewModel
+@{
+    ViewData["Title"] = "Nền tảng Truy xuất Nguồn gốc Nông sản theo Lô";
+}
+
+<section class="hero-enterprise">
+    <div class="container-app hero-grid">
+        <div>
+            <div class="eyebrow-pill">Giải pháp Truy xuất Nguồn gốc Nông sản</div>
+            <h1 class="hero-title">Minh bạch hành trình nông sản <span>theo tiêu chuẩn Quốc gia</span></h1>
+            <p style="margin:0;opacity:0.9;font-size:0.98rem;max-width:590px;">
+                Giải pháp số hóa vùng trồng, nhật ký sản xuất điện tử, chứng nhận kiểm định và quản lý tem QR định danh lô hàng dành cho doanh nghiệp, hợp tác xã và hệ thống phân phối.
+            </p>
+
+            <div class="hero-checklist">
+                <div><span class="check-dot">✓</span> Đáp ứng Thông tư 02/2024/TT-BKHCN</div>
+                <div><span class="check-dot">✓</span> Chuẩn định dạng GS1 & TCVN 12850</div>
+                <div><span class="check-dot">✓</span> Nhật ký điện tử VietGAP / GlobalGAP</div>
+                <div><span class="check-dot">✓</span> Quét QR truy xuất chỉ trong 3 giây</div>
+            </div>
+
+            <form asp-controller="Trace" asp-action="Lookup" method="get" class="hero-search-bar">
+                <input type="text" name="code" placeholder="Tìm theo mã tem QR (VD: VN-AT-893601) hoặc mã lô sản phẩm..." required />
+                <button type="submit" class="btn btn-primary" style="border-radius:999px;padding:11px 22px;">Tra cứu</button>
+                <a asp-controller="Trace" asp-action="Scan" class="btn btn-outline" style="border-radius:999px;">📷 Quét QR</a>
+            </form>
+
+            <div style="margin-top:12px;font-size:0.82rem;opacity:0.9;display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+                <span>Mã tra cứu mẫu:</span>
+                <a asp-controller="Trace" asp-action="Batch" asp-route-id="VN-AT-893601" style="color:#fff;background:rgba(255,255,255,0.14);padding:3px 11px;border-radius:999px;">VN-AT-893601 • Bưởi Da Xanh</a>
+                <a asp-controller="Trace" asp-action="Batch" asp-route-id="VN-AT-893602" style="color:#fff;background:rgba(255,255,255,0.14);padding:3px 11px;border-radius:999px;">VN-AT-893602 • Ngô Ngọt Đỏ</a>
+                <a asp-controller="Trace" asp-action="Batch" asp-route-id="VN-AT-893606" style="color:#fecaca;background:rgba(220,38,38,0.45);padding:3px 11px;border-radius:999px;">VN-AT-893606 • Cảnh báo thu hồi</a>
+            </div>
+        </div>
+
+        <div class="hero-chain-card">
+            <div style="font-weight:700;font-size:0.9rem;margin-bottom:12px;color:#a7f3d0;">Chuỗi liên kết truy xuất khép kín</div>
+            <div class="chain-step-list">
+                <div class="chain-step"><span class="chain-step-num">1</span><span>Vùng trồng & Hợp tác xã sản xuất</span></div>
+                <div class="chain-step"><span class="chain-step-num">2</span><span>Nhật ký canh tác & Thu hoạch điện tử</span></div>
+                <div class="chain-step"><span class="chain-step-num">3</span><span>Nhà xưởng sơ chế, Đóng gói & Cấp tem QR</span></div>
+                <div class="chain-step"><span class="chain-step-num">4</span><span>Kiểm nghiệm chất lượng & Chứng nhận</span></div>
+                <div class="chain-step"><span class="chain-step-num">5</span><span>Hệ thống phân phối & Người tiêu dùng</span></div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<div class="container-app">
+    @if (Model.ActiveRecalls.Any())
+    {
+        var firstRecallBatch = Model.ActiveRecalls.First().Batch;
+        var recallTraceId = firstRecallBatch?.BatchQRCodes.FirstOrDefault(q => q.IsActive)?.QRToken ?? firstRecallBatch?.BatchCode;
+        <div class="trace-recall-banner" style="padding:15px 20px;">
+            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;">
+                <div>
+                    <div style="font-weight:800;font-size:0.95rem;">🚨 THÔNG BÁO THU HỒI SẢN PHẨM ĐANG HIỆU LỰC (@Model.ActiveRecalls.Count lô)</div>
+                    @foreach (var rc in Model.ActiveRecalls)
+                    {
+                        <div style="font-size:0.86rem;margin-top:3px;opacity:0.95;">
+                            Lô <strong>@rc.Batch?.BatchCode</strong> (@rc.Batch?.Product?.ProductName — @rc.Batch?.Producer?.OrganizationName): @rc.Reason
+                        </div>
+                    }
+                </div>
+                @if (!string.IsNullOrEmpty(recallTraceId))
+                {
+                    <a asp-controller="Trace" asp-action="Batch" asp-route-id="@recallTraceId" class="btn btn-sm" style="background:#fff;color:#991b1b;">Xem chi tiết →</a>
+                }
+            </div>
+        </div>
+    }
+
+    <!-- 4 Trụ cột giải pháp -->
+    <div class="section-head">
+        <div>
+            <span class="section-eyebrow">Tính năng cốt lõi</span>
+            <h2 style="margin:0;font-size:1.38rem;">Hệ thống truy xuất nguồn gốc theo tiêu chuẩn Quốc gia</h2>
+        </div>
+    </div>
+    <div class="pillar-grid">
+        <div class="pillar-card">
+            <span class="pillar-icon">📍</span>
+            <div>
+                <h3 style="margin:0 0 4px;font-size:0.98rem;">Quản lý mã vùng trồng & lô hàng</h3>
+                <p style="margin:0;font-size:0.84rem;color:#64748b;">Định danh duy nhất từng lô sản xuất gắn với vùng nguyên liệu, cơ sở đóng gói và hồ sơ pháp lý.</p>
+            </div>
+        </div>
+        <div class="pillar-card">
+            <span class="pillar-icon">📓</span>
+            <div>
+                <h3 style="margin:0 0 4px;font-size:0.98rem;">Số hóa nhật ký sản xuất điện tử</h3>
+                <p style="margin:0;font-size:0.84rem;color:#64748b;">Ghi nhận thời gian thực từ khâu xuống giống, bón phân, chăm sóc đến thu hoạch và đóng gói.</p>
+            </div>
+        </div>
+        <div class="pillar-card">
+            <span class="pillar-icon">🛡️</span>
+            <div>
+                <h3 style="margin:0 0 4px;font-size:0.98rem;">Kiểm định & Khóa tem chống giả</h3>
+                <p style="margin:0;font-size:0.84rem;color:#64748b;">Tích hợp biên bản kiểm nghiệm độc lập và quản lý kích hoạt hoặc khóa tem QR từ xa tức thì.</p>
+            </div>
+        </div>
+        <div class="pillar-card">
+            <span class="pillar-icon">🚚</span>
+            <div>
+                <h3 style="margin:0 0 4px;font-size:0.98rem;">Giám sát phân phối & Thu hồi</h3>
+                <p style="margin:0;font-size:0.84rem;color:#64748b;">Lưu vết giao dịch vận chuyển và khoanh vùng thu hồi chính xác tới từng đại lý, siêu thị tiếp nhận.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sản phẩm minh bạch thông tin -->
+    <div class="section-head">
+        <div>
+            <span class="section-eyebrow">Sản phẩm đã xác thực</span>
+            <h2 style="margin:0;font-size:1.38rem;">Nông sản minh bạch thông tin nguồn gốc</h2>
+        </div>
+        <a asp-controller="Catalog" asp-action="Index" class="btn btn-outline btn-sm">Xem tất cả sản phẩm →</a>
+    </div>
+
+    <div class="product-grid" style="margin-bottom:36px;">
+        @foreach (var p in Model.FeaturedProducts)
+        {
+            var latestBatch = p.Batches.OrderByDescending(b => b.CreatedAt).FirstOrDefault();
+            var activeQr = latestBatch?.BatchQRCodes.FirstOrDefault(q => q.IsActive);
+            var qrToken = activeQr?.QRToken ?? latestBatch?.BatchCode;
+            int totalScans = p.Batches.SelectMany(b => b.BatchQRCodes).Sum(q => q.ScanCount);
+            <div class="product-card">
+                <div class="product-thumb">
+                    <span class="transparency-pill">✓ Minh bạch thông tin</span>
+                    <img src="@(p.ImageUrl ?? "/images/products/buoi-da-xanh.svg")" alt="@p.ProductName" />
+                    @if (totalScans > 0)
+                    {
+                        <span class="scan-count-pill">@totalScans lượt quét</span>
+                    }
+                </div>
+                <div class="product-body">
+                    <div style="font-size:0.76rem;color:#008f3f;font-weight:700;">@(p.CertificationStandard ?? "VietGAP")</div>
+                    <h3 style="margin:4px 0 6px;font-size:1.02rem;">
+                        <a asp-controller="Catalog" asp-action="Details" asp-route-id="@p.ProductId" style="color:inherit;">@p.ProductName</a>
+                    </h3>
+                    <p style="margin:0 0 12px;color:#64748b;font-size:0.84rem;flex:1;">
+                        @(p.Description != null && p.Description.Length > 96 ? p.Description[..96] + "..." : p.Description)
+                    </p>
+                    <div style="display:flex;justify-content:space-between;align-items:center;padding-top:10px;border-top:1px solid #f1f5f9;">
+                        <div>
+                            <span class="price-tag">@p.ReferencePrice.ToString("N0") đ</span>
+                            <small style="color:#64748b;">/ @p.Unit</small>
+                        </div>
+                        @if (!string.IsNullOrEmpty(qrToken))
+                        {
+                            <a asp-controller="Trace" asp-action="Batch" asp-route-id="@qrToken" class="btn btn-primary btn-sm">Truy xuất</a>
+                        }
+                        else
+                        {
+                            <a asp-controller="Catalog" asp-action="Details" asp-route-id="@p.ProductId" class="btn btn-outline btn-sm">Chi tiết</a>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+
+    <!-- Danh sách lô nông sản mới kích hoạt -->
+    <div class="card-surface" style="margin-bottom:34px;">
+        <div class="table-toolbar">
+            <div>
+                <h2 style="margin:0;font-size:1.2rem;">Lô sản xuất mới kích hoạt định danh</h2>
+                <span style="color:#64748b;font-size:0.84rem;">Tra cứu trực tiếp hộ chiếu truy xuất điện tử của từng lô hàng</span>
+            </div>
+            <a asp-controller="Trace" asp-action="Scan" class="btn btn-primary btn-sm">📷 Quét mã QR</a>
+        </div>
+
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Mã lô</th>
+                        <th>Sản phẩm</th>
+                        <th>Đơn vị sản xuất</th>
+                        <th>Ngày thu hoạch</th>
+                        <th>Trạng thái</th>
+                        <th>Mã tem QR</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var b in Model.LatestBatches)
+                    {
+                        var qr = b.BatchQRCodes.FirstOrDefault(q => q.IsActive);
+                        string badgeCls = b.Status == "Đang thu hồi" || b.Status == "Cảnh báo sự cố"
+                            ? "st-danger"
+                            : (b.Status == "Đang phân phối" || b.Status == "Đạt kiểm định" ? "st-good" : "st-info");
+                        <tr>
+                            <td><strong>@b.BatchCode</strong></td>
+                            <td>@b.Product?.ProductName</td>
+                            <td>@b.Producer?.OrganizationName</td>
+                            <td>@(b.HarvestDate?.ToString("dd/MM/yyyy") ?? "Đang canh tác")</td>
+                            <td><span class="badge-status @badgeCls">@b.Status</span></td>
+                            <td><code>@(qr?.QRToken ?? "Chưa cấp")</code></td>
+                            <td style="text-align:right;">
+                                <a asp-controller="Trace" asp-action="Batch" asp-route-id="@(qr?.QRToken ?? b.BatchCode)" class="btn btn-outline btn-sm">Xem hồ sơ</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Đơn vị sở hữu & Hợp tác xã tiêu biểu -->
+    <div class="section-head">
+        <div>
+            <span class="section-eyebrow">Hệ sinh thái cung ứng</span>
+            <h2 style="margin:0;font-size:1.35rem;">Đơn vị sản xuất đã xác minh</h2>
+        </div>
+        <a asp-controller="Partners" asp-action="Index" class="btn btn-outline btn-sm">Tất cả đơn vị →</a>
+    </div>
+    <div class="product-grid">
+        @foreach (var org in Model.FeaturedProducers)
+        {
+            <div class="card-surface" style="display:flex;flex-direction:column;justify-content:space-between;">
+                <div>
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                        <span class="badge-status st-good">✓ Đã xác thực</span>
+                        <span style="font-size:0.78rem;color:#64748b;">@org.ProducedBatches.Count lô sản xuất</span>
+                    </div>
+                    <h3 style="margin:0 0 6px;font-size:1.02rem;">@org.OrganizationName</h3>
+                    <div style="font-size:0.82rem;color:#64748b;margin-bottom:8px;">📍 @org.Address</div>
+                    <p style="font-size:0.84rem;color:#475569;margin:0 0 14px;">@org.Description</p>
+                </div>
+                <div style="border-top:1px solid #f1f5f9;padding-top:12px;text-align:right;">
+                    <a asp-controller="Partners" asp-action="Profile" asp-route-id="@org.OrganizationId" class="btn btn-outline btn-sm">Xem trang đơn vị →</a>
+                </div>
+            </div>
+        }
+    </div>
+</div>

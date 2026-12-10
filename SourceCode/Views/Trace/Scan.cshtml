@@ -1,0 +1,86 @@
+@model List<BatchQRCode>
+@{
+    ViewData["Title"] = "Quét mã QR Truy xuất Nguồn gốc";
+}
+
+<div class="container-app" style="padding-top:26px;">
+    <div class="section-head">
+        <div>
+            <span class="section-eyebrow">Tra cứu 3 giây</span>
+            <h1 style="margin:0;font-size:1.5rem;">Quét mã QR hoặc tra cứu mã định danh sản phẩm</h1>
+        </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:22px;">
+        <div class="card-surface">
+            <h3 style="margin-top:0;font-size:1.05rem;">Quét trực tiếp bằng Camera hoặc Ảnh chụp</h3>
+            <div class="scanner-viewport">
+                <div class="scanner-laser"></div>
+                <video id="qrVideo" playsinline style="display:none;width:100%;max-height:290px;object-fit:cover;"></video>
+                <canvas id="qrCanvas" style="display:none;"></canvas>
+                <div id="scannerPlaceholder" style="text-align:center;padding:24px;z-index:2;">
+                    <div style="font-size:2.6rem;margin-bottom:8px;">📷</div>
+                    <div style="font-weight:700;">Đưa mã QR trên tem bao bì vào khung quét</div>
+                    <p style="font-size:0.82rem;opacity:0.78;margin:6px 0 14px;">Tự động nhận diện và mở hộ chiếu truy xuất lô hàng</p>
+                    <button type="button" onclick="startCameraQrScan()" class="btn btn-primary">Mở Camera</button>
+                </div>
+            </div>
+            <p id="scannerStatusText" style="font-size:0.83rem;color:#008f3f;margin:10px 0;"></p>
+
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px;">
+                <label class="btn btn-outline btn-sm" style="cursor:pointer;">
+                    🖼️ Chọn ảnh mã QR từ thiết bị
+                    <input type="file" accept="image/*" style="display:none;" onchange="decodeQrFromImageFile(this)" />
+                </label>
+                <button type="button" onclick="stopCameraQrScan()" class="btn btn-outline btn-sm">Dừng Camera</button>
+            </div>
+
+            <hr style="border:none;border-top:1px solid #e5e7eb;margin:16px 0;" />
+
+            <h3 style="margin:0 0 10px;font-size:1rem;">Tra cứu bằng Mã tem hoặc Mã lô</h3>
+            <form asp-controller="Trace" asp-action="Lookup" method="get" style="display:flex;gap:8px;flex-wrap:wrap;">
+                <input type="text" name="code" class="form-control" style="flex:1;" placeholder="Nhập mã (VD: VN-AT-893601 hoặc LOT-BDX-261101)" required />
+                <button type="submit" class="btn btn-primary">Kiểm tra</button>
+            </form>
+        </div>
+
+        <div class="card-surface">
+            <h3 style="margin-top:0;font-size:1.05rem;">Danh sách tem QR đang lưu hành</h3>
+            <p style="font-size:0.84rem;color:#64748b;margin-top:0;">
+                Sử dụng camera điện thoại quét trực tiếp mã dưới đây hoặc nhấn xem hồ sơ truy xuất:
+            </p>
+
+            <div style="display:flex;flex-direction:column;gap:12px;">
+                @foreach (var q in Model)
+                {
+                    bool isRecall = q.Batch?.Status == "Đang thu hồi";
+                    string fullTraceUrl = $"{Context.Request.Scheme}://{Context.Request.Host}/Trace/Batch/{q.QRToken}";
+                    <div style="border:1px solid @(isRecall ? "#fca5a5" : "#e5e7eb");background:@(isRecall ? "#fef2f2" : "#f9fbfa");border-radius:12px;padding:12px;display:grid;grid-template-columns:80px 1fr;gap:12px;align-items:center;">
+                        <div style="background:#fff;padding:4px;border-radius:8px;border:1px solid #e5e7eb;">
+                            <img src="@Url.Action("QrSvg", "Trace", new { text = fullTraceUrl, color = isRecall ? "#991B1B" : "#0B3B24" })" alt="@q.QRToken" style="width:70px;height:70px;display:block;" />
+                        </div>
+                        <div>
+                            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+                                <strong style="font-size:0.94rem;">@q.Batch?.Product?.ProductName</strong>
+                                <span class="badge-status @(isRecall ? "st-danger" : "st-good")">@q.Batch?.Status</span>
+                            </div>
+                            <div style="font-size:0.8rem;color:#475569;margin:3px 0;">
+                                Mã tem: <code>@q.QRToken</code> • Lô: <strong>@q.Batch?.BatchCode</strong>
+                            </div>
+                            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;">
+                                <span style="font-size:0.78rem;color:#64748b;">@q.ScanCount lượt quét</span>
+                                <a asp-controller="Trace" asp-action="Batch" asp-route-id="@q.QRToken" class="btn @(isRecall ? "btn-danger" : "btn-primary") btn-sm">
+                                    @(isRecall ? "Xem cảnh báo" : "Xem hồ sơ")
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+}

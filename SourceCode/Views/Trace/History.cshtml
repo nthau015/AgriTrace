@@ -1,0 +1,92 @@
+﻿@model List<UserScanHistory>
+@{
+    ViewData["Title"] = "Lịch sử sản phẩm đã quét";
+}
+
+<div class="container-app" style="padding-top:26px;">
+    <div class="section-head">
+        <div>
+            <span class="section-eyebrow">Tài khoản: @User.Identity?.Name</span>
+            <h1 style="margin:0;font-size:1.45rem;">Lịch sử sản phẩm đã quét mã QR (@Model.Count lượt)</h1>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <a asp-controller="Trace" asp-action="Scan" class="btn btn-primary btn-sm">📷 Quét mã mới</a>
+            @if (Model.Any())
+            {
+                <form asp-controller="Trace" asp-action="ClearHistory" method="post" style="margin:0;" onsubmit="return confirm('Bạn có chắc chắn muốn xóa toàn bộ lịch sử đã quét?');">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-outline btn-sm">🗑️ Xóa tất cả</button>
+                </form>
+            }
+        </div>
+    </div>
+
+    @if (!Model.Any())
+    {
+        <div class="card-surface" style="text-align:center;padding:42px 20px;">
+            <div style="font-size:2.6rem;margin-bottom:8px;">📲</div>
+            <h3 style="margin:0 0 6px;">Bạn chưa có lịch sử quét mã QR nào</h3>
+            <p style="color:#64748b;margin:0 0 18px;font-size:0.9rem;">
+                Mỗi khi bạn quét tem QR trên bao bì nông sản hoặc tra cứu mã lô khi đã đăng nhập, hệ thống sẽ tự động lưu lại tại đây để bạn tiện theo dõi.
+            </p>
+            <a asp-controller="Trace" asp-action="Scan" class="btn btn-primary">Mở trình quét QR ngay</a>
+        </div>
+    }
+    else
+    {
+        <div style="display:flex;flex-direction:column;gap:14px;">
+            @foreach (var item in Model)
+            {
+                var b = item.Batch;
+                if (b == null) continue;
+
+                bool isRecall = b.Status == "Đang thu hồi" || b.RecallCases.Any(r => r.Status == "Đang thu hồi");
+                string traceKey = item.QRToken ?? b.BatchCode;
+                string badgeCls = isRecall || b.Status == "Cảnh báo sự cố"
+                    ? "st-danger"
+                    : (b.Status == "Đang phân phối" || b.Status == "Đạt kiểm định" ? "st-good" : "st-info");
+
+                <div class="card-surface" style="display:grid;grid-template-columns:82px 1fr auto;gap:16px;align-items:center;border-color:@(isRecall ? "#fca5a5" : "var(--slate-200)");background:@(isRecall ? "#fef2f2" : "#fff");">
+                    <div style="width:82px;height:82px;background:var(--mint-bg);border-radius:12px;display:grid;place-items:center;padding:8px;">
+                        <img src="@(b.Product?.ImageUrl ?? "/images/products/buoi-da-xanh.svg")" alt="@b.Product?.ProductName" style="max-width:66px;max-height:66px;object-fit:contain;" />
+                    </div>
+
+                    <div>
+                        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+                            <span class="badge-status @badgeCls">@(isRecall ? "🚨 Đang thu hồi" : b.Status)</span>
+                            <span style="font-size:0.78rem;color:#64748b;">🕒 Quét lúc: <strong>@item.ScannedAt.ToString("dd/MM/yyyy HH:mm")</strong></span>
+                        </div>
+
+                        <h3 style="margin:0 0 4px;font-size:1.05rem;">
+                            <a asp-controller="Trace" asp-action="Batch" asp-route-id="@traceKey" style="color:inherit;">
+                                @b.Product?.ProductName
+                            </a>
+                        </h3>
+
+                        <div style="font-size:0.83rem;color:#475569;">
+                            Đơn vị SX: <strong>@b.Producer?.OrganizationName</strong> • Mã lô: <strong>@b.BatchCode</strong> • Tem: <code>@traceKey</code>
+                        </div>
+
+                        @if (isRecall)
+                        {
+                            <div style="margin-top:6px;font-size:0.82rem;color:#991b1b;font-weight:700;">
+                                Cảnh báo: Lô sản phẩm này hiện đang trong diện thu hồi. Vui lòng kiểm tra thông tin chi tiết!
+                            </div>
+                        }
+                    </div>
+
+                    <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end;">
+                        <a asp-controller="Trace" asp-action="Batch" asp-route-id="@traceKey" class="btn @(isRecall ? "btn-danger" : "btn-primary") btn-sm">
+                            Xem hồ sơ →
+                        </a>
+                        <form asp-controller="Trace" asp-action="DeleteHistoryItem" method="post" style="margin:0;">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@item.ScanHistoryId" />
+                            <button type="submit" class="btn btn-outline btn-sm" style="color:#64748b;">Xóa</button>
+                        </form>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+This file is used by the publish/package process of your Web project. You can customize the behavior of this process
+by editing this MSBuild file. In order to learn more about this please visit https://go.microsoft.com/fwlink/?LinkID=208121. 
+-->
+<Project>
+  <PropertyGroup>
+    <TimeStampOfAssociatedLegacyPublishXmlFile />
+    <EncryptedPassword>AQAAANCMnd8BFdERjHoAwE/Cl+sBAAAAYxrcPz79xE2fMqLDQ3ixxAAAAAACAAAAAAAQZgAAAAEAACAAAAASekWWsrmt1xwn0lF0jW6PKFyFlKJ7GZn4YwE3rqVYjwAAAAAOgAAAAAIAACAAAACSxB/siIqIxUe1QuPSyaaSmnb0R2bM/ygPYMdosQieuSAAAAAD5MFRntia5Z298axdRPuy1FdcZRPgO8FE06aq+YVEBEAAAABd2LT3NLI/1LXiy1XWHJSVoqh6jOoMzQzP4KA+Yip4LS+fP5p2UXFySF8Gc7N6l0b9v0mbdbe6VPwy29Mqg8xT</EncryptedPassword>
+    <History>True|2026-12-10T04:19:13.2423445Z||;True|2026-12-10T11:04:38.2753455+07:00||;True|2026-12-10T11:03:48.6801651+07:00||;True|2026-12-10T10:51:03.4926766+07:00||;</History>
+    <LastFailureDetails />
+  </PropertyGroup>
+  <ItemGroup>
+    <DestinationConnectionStrings Include="DefaultConnection">
+      <Value>Server=db86611.databaseasp.net%3b Database=db86611%3b User Id=db86611%3b Password=%2a%2a%2a%2a%2a%2a%2a%2a%3b Encrypt=False%3b MultipleActiveResultSets=True%3b</Value>
+    </DestinationConnectionStrings>
+  </ItemGroup>
+</Project>

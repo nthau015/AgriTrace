@@ -1,0 +1,166 @@
+@model List<Product>
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Quản lý sản phẩm";
+    var categories = ViewBag.Categories as List<ProductCategory> ?? new();
+    string[] sampleImages = {
+        "/images/products/buoi-da-xanh.svg",
+        "/images/products/ngo-ngot-do.svg",
+        "/images/products/dua-luoi.svg",
+        "/images/products/sau-rieng.svg",
+        "/images/products/dau-tay.svg",
+        "/images/products/cai-bo-xoi.svg",
+        "/images/products/xoai-cat.svg",
+        "/images/products/gao-st25.svg"
+    };
+}
+
+<div class="admin-page-header">
+    <div>
+        <h1>Quản lý sản phẩm</h1>
+        <p>Kê khai hồ sơ sản phẩm, tiêu chuẩn chất lượng, giá tham khảo và hướng dẫn bảo quản.</p>
+    </div>
+    <button type="button" class="btn btn-primary" onclick="resetProd(); toggleFormDrawer('prodDrawer', true);">+ Thêm mới sản phẩm</button>
+</div>
+
+<div id="prodDrawer" class="card-surface collapsible-drawer">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <h3 id="prodFormTitle" style="margin:0;font-size:1.02rem;">Thêm sản phẩm mới</h3>
+        <button type="button" class="btn btn-outline btn-sm" onclick="toggleFormDrawer('prodDrawer', false)">Đóng ✕</button>
+    </div>
+    <form asp-action="SaveProduct" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" id="prodId" name="productId" value="0" />
+        <div class="form-grid">
+            <div class="form-group">
+                <label>Tên sản phẩm *</label>
+                <input type="text" id="prodName" name="productName" class="form-control" required />
+            </div>
+            <div class="form-group">
+                <label>Ngành hàng *</label>
+                <select id="prodCat" name="categoryId" class="form-control" required>
+                    @foreach (var c in categories)
+                    {
+                        <option value="@c.CategoryId">@c.CategoryName</option>
+                    }
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Đơn vị tính *</label>
+                <input type="text" id="prodUnit" name="unit" class="form-control" value="Kg" required />
+            </div>
+            <div class="form-group">
+                <label>Giá tham khảo (VNĐ)</label>
+                <input type="number" id="prodPrice" name="referencePrice" class="form-control" value="65000" />
+            </div>
+            <div class="form-group">
+                <label>Chứng nhận tiêu chuẩn</label>
+                <input type="text" id="prodCert" name="certificationStandard" class="form-control" value="VietGAP" />
+            </div>
+            <div class="form-group">
+                <label>Ảnh sản phẩm</label>
+                <input type="text" id="prodImg" name="imageUrl" list="imgList" class="form-control" value="/images/products/buoi-da-xanh.svg" />
+                <datalist id="imgList">
+                    @foreach (var img in sampleImages)
+                    {
+                        <option value="@img" />
+                    }
+                </datalist>
+            </div>
+        </div>
+        <div class="form-grid">
+            <div class="form-group">
+                <label>Thông tin mô tả sản phẩm</label>
+                <textarea id="prodDesc" name="description" rows="2" class="form-control"></textarea>
+            </div>
+            <div class="form-group">
+                <label>Hướng dẫn bảo quản</label>
+                <textarea id="prodGuide" name="storageGuide" rows="2" class="form-control"></textarea>
+            </div>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+            <label style="display:flex;align-items:center;gap:8px;font-weight:600;font-size:0.88rem;">
+                <input type="checkbox" id="prodActive" name="isActive" value="true" checked />
+                Hiển thị trên cổng tra cứu công khai
+            </label>
+            <button type="submit" class="btn btn-primary">Lưu sản phẩm</button>
+        </div>
+    </form>
+</div>
+
+<div class="card-surface">
+    <div class="table-toolbar">
+        <span style="font-weight:700;font-size:0.92rem;">Danh sách sản phẩm (@Model.Count)</span>
+        <input type="text" class="table-search-input" placeholder="Tìm theo tên sản phẩm, ngành hàng..." oninput="filterDataTable(this)" />
+    </div>
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Ảnh</th>
+                    <th>Tên sản phẩm</th>
+                    <th>Ngành hàng</th>
+                    <th>Giá tham khảo</th>
+                    <th>Tiêu chuẩn</th>
+                    <th>Số lô</th>
+                    <th>Trạng thái</th>
+                    <th style="text-align:right;">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var p in Model)
+                {
+                    <tr>
+                        <td><img src="@(p.ImageUrl ?? "/images/products/buoi-da-xanh.svg")" alt="" style="width:42px;height:42px;object-fit:contain;" /></td>
+                        <td><strong>@p.ProductName</strong></td>
+                        <td>@p.Category?.CategoryName</td>
+                        <td>@p.ReferencePrice.ToString("N0") đ / @p.Unit</td>
+                        <td><span class="badge-status st-info">@p.CertificationStandard</span></td>
+                        <td>@p.Batches.Count</td>
+                        <td>
+                            <span class="badge-status @(p.IsActive ? "st-good" : "st-danger")">@(p.IsActive ? "Hiển thị" : "Đã ẩn")</span>
+                        </td>
+                        <td style="text-align:right;white-space:nowrap;">
+                            <button type="button" class="btn btn-outline btn-sm"
+                                    onclick='editProd(@p.ProductId, @Html.Raw(System.Text.Json.JsonSerializer.Serialize(p.ProductName)), @p.CategoryId, "@p.Unit", @p.ReferencePrice.ToString(System.Globalization.CultureInfo.InvariantCulture), @Html.Raw(System.Text.Json.JsonSerializer.Serialize(p.CertificationStandard ?? "")), @Html.Raw(System.Text.Json.JsonSerializer.Serialize(p.ImageUrl ?? "")), @Html.Raw(System.Text.Json.JsonSerializer.Serialize(p.Description ?? "")), @Html.Raw(System.Text.Json.JsonSerializer.Serialize(p.StorageGuide ?? "")), @(p.IsActive ? "true" : "false"))'>
+                                Sửa
+                            </button>
+                            <form asp-action="DeleteProduct" method="post" style="display:inline;margin:0;" onsubmit="return confirm('Xác nhận xóa hoặc ẩn sản phẩm này?');">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@p.ProductId" />
+                                <button type="submit" class="btn btn-danger btn-sm">Xóa</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    function editProd(id, name, cat, unit, price, cert, img, desc, guide, active) {
+        document.getElementById('prodFormTitle').textContent = 'Cập nhật sản phẩm #' + id;
+        document.getElementById('prodId').value = id;
+        document.getElementById('prodName').value = name;
+        document.getElementById('prodCat').value = cat;
+        document.getElementById('prodUnit').value = unit;
+        document.getElementById('prodPrice').value = price;
+        document.getElementById('prodCert').value = cert;
+        document.getElementById('prodImg').value = img;
+        document.getElementById('prodDesc').value = desc;
+        document.getElementById('prodGuide').value = guide;
+        document.getElementById('prodActive').checked = active;
+        toggleFormDrawer('prodDrawer', true);
+    }
+    function resetProd() {
+        document.getElementById('prodFormTitle').textContent = 'Thêm sản phẩm mới';
+        document.getElementById('prodId').value = 0;
+        document.getElementById('prodName').value = '';
+        document.getElementById('prodDesc').value = '';
+        document.getElementById('prodGuide').value = '';
+        document.getElementById('prodActive').checked = true;
+    }
+</script>
+}

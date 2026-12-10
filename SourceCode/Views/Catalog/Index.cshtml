@@ -1,0 +1,92 @@
+@model CatalogListViewModel
+@{
+    ViewData["Title"] = "Danh mục Sản phẩm Nông sản";
+}
+
+<div class="container-app" style="padding-top:26px;">
+    <div class="section-head">
+        <div>
+            <span class="section-eyebrow">Sản phẩm minh bạch</span>
+            <h1 style="margin:0;font-size:1.5rem;">Danh mục sản phẩm nông sản (@Model.TotalItems)</h1>
+        </div>
+
+        <form method="get" asp-action="Index" style="display:flex;gap:8px;flex-wrap:wrap;">
+            <select name="categoryId" class="form-control" onchange="this.form.submit()">
+                <option value="">Tất cả ngành hàng</option>
+                @foreach (var c in Model.Categories)
+                {
+                    <option value="@c.CategoryId" selected="@(Model.SelectedCategoryId == c.CategoryId)">@c.CategoryName</option>
+                }
+            </select>
+            <input type="text" name="q" value="@Model.SearchKeyword" class="form-control" placeholder="Tìm theo tên sản phẩm, tiêu chuẩn..." />
+            <button type="submit" class="btn btn-primary">Tìm kiếm</button>
+        </form>
+    </div>
+
+    @if (!Model.Products.Any())
+    {
+        <div class="card-surface" style="text-align:center;padding:42px;">
+            <h3 style="margin-top:0;">Không tìm thấy sản phẩm phù hợp</h3>
+            <a asp-action="Index" class="btn btn-outline">Hiển thị tất cả sản phẩm</a>
+        </div>
+    }
+    else
+    {
+        <div class="product-grid">
+            @foreach (var p in Model.Products)
+            {
+                var activeBatch = p.Batches.OrderByDescending(b => b.CreatedAt).FirstOrDefault();
+                var qrToken = activeBatch?.BatchQRCodes.FirstOrDefault(q => q.IsActive)?.QRToken ?? activeBatch?.BatchCode;
+                int scans = p.Batches.SelectMany(x => x.BatchQRCodes).Sum(q => q.ScanCount);
+                <div class="product-card">
+                    <div class="product-thumb">
+                        <span class="transparency-pill">✓ Minh bạch thông tin</span>
+                        <img src="@(p.ImageUrl ?? "/images/products/buoi-da-xanh.svg")" alt="@p.ProductName" />
+                        @if (scans > 0)
+                        {
+                            <span class="scan-count-pill">@scans lượt quét</span>
+                        }
+                    </div>
+                    <div class="product-body">
+                        <div style="font-size:0.76rem;color:#008f3f;font-weight:700;">@(p.CertificationStandard ?? "VietGAP") • @p.Category?.CategoryName</div>
+                        <h3 style="margin:4px 0 6px;font-size:1.02rem;">
+                            <a asp-action="Details" asp-route-id="@p.ProductId" style="color:inherit;">@p.ProductName</a>
+                        </h3>
+                        <p style="margin:0 0 12px;color:#64748b;font-size:0.84rem;flex:1;">
+                            @(p.Description != null && p.Description.Length > 105 ? p.Description[..105] + "..." : p.Description)
+                        </p>
+                        <div style="display:flex;justify-content:space-between;align-items:center;padding-top:10px;border-top:1px solid #f1f5f9;">
+                            <div>
+                                <span class="price-tag">@p.ReferencePrice.ToString("N0") đ</span>
+                                <small style="color:#64748b;">/ @p.Unit</small>
+                            </div>
+                            <div style="display:flex;gap:6px;">
+                                <a asp-action="Details" asp-route-id="@p.ProductId" class="btn btn-outline btn-sm">Chi tiết</a>
+                                @if (!string.IsNullOrEmpty(qrToken))
+                                {
+                                    <a asp-controller="Trace" asp-action="Batch" asp-route-id="@qrToken" class="btn btn-primary btn-sm">Truy xuất</a>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+
+        @if (Model.TotalPages > 1)
+        {
+            <div style="display:flex;justify-content:center;gap:8px;margin-top:26px;">
+                @for (int i = 1; i <= Model.TotalPages; i++)
+                {
+                    <a asp-action="Index"
+                       asp-route-categoryId="@Model.SelectedCategoryId"
+                       asp-route-q="@Model.SearchKeyword"
+                       asp-route-page="@i"
+                       class="btn @(i == Model.CurrentPage ? "btn-primary" : "btn-outline") btn-sm">
+                        @i
+                    </a>
+                }
+            </div>
+        }
+    }
+</div>

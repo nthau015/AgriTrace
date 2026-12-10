@@ -1,0 +1,174 @@
+@model List<BatchTransfer>
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Vận chuyển & Xuất hàng";
+    var batches = ViewBag.Batches as List<Batch> ?? new();
+    var orgs = ViewBag.Organizations as List<Organization> ?? new();
+}
+
+<div class="admin-page-header">
+    <div>
+        <h1>Vận chuyển & Phân phối lô hàng</h1>
+        <p>Quản lý xuất kho, lưu vết giao dịch bàn giao giữa các đơn vị sản xuất, sơ chế và đại lý bán lẻ.</p>
+    </div>
+    <button type="button" class="btn btn-primary" onclick="resetTr(); toggleFormDrawer('trDrawer', true);">+ Xuất hàng / Bàn giao</button>
+</div>
+
+<div id="trDrawer" class="card-surface collapsible-drawer">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <h3 id="trFormTitle" style="margin:0;font-size:1.02rem;">Tạo phiếu vận chuyển & bàn giao</h3>
+        <button type="button" class="btn btn-outline btn-sm" onclick="toggleFormDrawer('trDrawer', false)">Đóng ✕</button>
+    </div>
+    <form asp-action="SaveTransfer" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" id="transferId" name="transferId" value="0" />
+        <div class="form-grid">
+            <div class="form-group">
+                <label>Lô hàng *</label>
+                <select id="trBatchId" name="batchId" class="form-control" required>
+                    @foreach (var b in batches)
+                    {
+                        <option value="@b.BatchId">@b.BatchCode — @b.Product?.ProductName (@b.Status)</option>
+                    }
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Đơn vị xuất hàng *</label>
+                <select id="trFromOrg" name="fromOrganizationId" class="form-control" required>
+                    @foreach (var o in orgs)
+                    {
+                        <option value="@o.OrganizationId">@o.OrganizationName</option>
+                    }
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Đơn vị tiếp nhận *</label>
+                <select id="trToOrg" name="toOrganizationId" class="form-control" required>
+                    @foreach (var o in orgs.OrderByDescending(x => x.OrganizationType == "Nhà phân phối"))
+                    {
+                        <option value="@o.OrganizationId">@o.OrganizationName</option>
+                    }
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Thời gian xuất kho *</label>
+                <input type="datetime-local" id="trDate" name="transferDate" class="form-control" value="@DateTime.Now.ToString("yyyy-MM-ddTHH:mm")" required />
+            </div>
+            <div class="form-group">
+                <label>Khối lượng giao *</label>
+                <input type="number" step="0.01" id="trQty" name="quantity" class="form-control" value="500" required />
+            </div>
+            <div class="form-group">
+                <label>Đơn vị tính</label>
+                <input type="text" id="trUnit" name="unit" class="form-control" value="Kg" />
+            </div>
+            <div class="form-group">
+                <label>Trạng thái</label>
+                <select id="trStatus" name="status" class="form-control">
+                    <option value="Đang vận chuyển">Đang vận chuyển</option>
+                    <option value="Đã tiếp nhận">Đã tiếp nhận</option>
+                </select>
+            </div>
+        </div>
+        <div class="form-group">
+            <label>Phương tiện vận chuyển & Ghi chú vận đơn</label>
+            <input type="text" id="trNote" name="deliveryNote" class="form-control" placeholder="Biển số xe, nhiệt độ bảo quản, mã niêm phong..." />
+        </div>
+        <div style="text-align:right;">
+            <button type="submit" class="btn btn-primary">Lưu phiếu giao</button>
+        </div>
+    </form>
+</div>
+
+<div class="card-surface">
+    <div class="table-toolbar">
+        <span style="font-weight:700;font-size:0.92rem;">Lịch sử giao dịch vận chuyển (@Model.Count)</span>
+        <input type="text" class="table-search-input" placeholder="Tìm theo mã lô, đơn vị giao/nhận..." oninput="filterDataTable(this)" />
+    </div>
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Mã phiếu</th>
+                    <th>Lô hàng</th>
+                    <th>Lộ trình bàn giao</th>
+                    <th>Khối lượng</th>
+                    <th>Thời gian</th>
+                    <th>Trạng thái</th>
+                    <th style="text-align:right;">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var t in Model)
+                {
+                    bool lockedByRecall = t.RecallRecipients.Any();
+                    <tr>
+                        <td><strong>#@t.TransferId</strong></td>
+                        <td><strong>@t.Batch?.BatchCode</strong><br /><small style="color:#64748b;">@t.Batch?.Product?.ProductName</small></td>
+                        <td>
+                            <div><strong>@t.FromOrganization?.OrganizationName</strong> → <strong>@t.ToOrganization?.OrganizationName</strong></div>
+                            @if (!string.IsNullOrEmpty(t.DeliveryNote))
+                            {
+                                <small style="color:#64748b;">@t.DeliveryNote</small>
+                            }
+                        </td>
+                        <td><strong>@t.Quantity.ToString("N0") @t.Unit</strong></td>
+                        <td style="font-size:0.82rem;">
+                            <div>Giao: @t.TransferDate.ToString("dd/MM/yyyy HH:mm")</div>
+                            <div>Nhận: @(t.ReceivedDate?.ToString("dd/MM/yyyy HH:mm") ?? "Chờ ký nhận")</div>
+                        </td>
+                        <td>
+                            <span class="badge-status @(t.Status == "Đã tiếp nhận" ? "st-good" : "st-info")">@t.Status</span>
+                            @if (lockedByRecall)
+                            {
+                                <div><span class="badge-status st-danger" style="margin-top:3px;">Đang thu hồi</span></div>
+                            }
+                        </td>
+                        <td style="text-align:right;white-space:nowrap;">
+                            @if (t.Status != "Đã tiếp nhận")
+                            {
+                                <form asp-action="ConfirmTransfer" method="post" style="display:inline;margin:0;">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@t.TransferId" />
+                                    <button type="submit" class="btn btn-primary btn-sm">Tiếp nhận</button>
+                                </form>
+                            }
+                            <button type="button" class="btn btn-outline btn-sm"
+                                    onclick='editTr(@t.TransferId, @t.BatchId, @t.FromOrganizationId, @t.ToOrganizationId, "@t.TransferDate.ToString("yyyy-MM-ddTHH:mm")", @t.Quantity.ToString(System.Globalization.CultureInfo.InvariantCulture), "@t.Unit", "@t.Status", @Html.Raw(System.Text.Json.JsonSerializer.Serialize(t.DeliveryNote ?? "")))'>
+                                Sửa
+                            </button>
+                            <form asp-action="DeleteTransfer" method="post" style="display:inline;margin:0;" onsubmit="return confirm('Xóa phiếu giao #@t.TransferId?');">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@t.TransferId" />
+                                <button type="submit" class="btn btn-danger btn-sm">Xóa</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    function editTr(id, bId, fromId, toId, dt, qty, unit, st, note) {
+        document.getElementById('trFormTitle').textContent = 'Cập nhật phiếu vận chuyển #' + id;
+        document.getElementById('transferId').value = id;
+        document.getElementById('trBatchId').value = bId;
+        document.getElementById('trFromOrg').value = fromId;
+        document.getElementById('trToOrg').value = toId;
+        document.getElementById('trDate').value = dt;
+        document.getElementById('trQty').value = qty;
+        document.getElementById('trUnit').value = unit;
+        document.getElementById('trStatus').value = st;
+        document.getElementById('trNote').value = note;
+        toggleFormDrawer('trDrawer', true);
+    }
+    function resetTr() {
+        document.getElementById('trFormTitle').textContent = 'Tạo phiếu vận chuyển & bàn giao';
+        document.getElementById('transferId').value = 0;
+        document.getElementById('trNote').value = '';
+    }
+</script>
+}

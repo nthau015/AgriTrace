@@ -1,0 +1,41 @@
+================================================================================
+   HƯỚNG DẪN CHẠY ỨNG DỤNG AGRITRACE TRÊN MÁY TÍNH KHÁC (KHÔNG CẦN CÀI ĐẶT)
+================================================================================
+
+Gói đóng gói này đã tích hợp đầy đủ:
+  1. [Chay_Ung_Dung_AgriTrace.bat] : File chạy trực tiếp 1-click.
+  2. [App/]                        : Bản biên dịch Release tối ưu tốc độ.
+  3. [Runtime/]                    : Môi trường chạy .NET 8 tích hợp sẵn (máy khác KHÔNG cần cài .NET hay Visual Studio vẫn chạy được ngay).
+  4. [SourceCode/]                 : Toàn bộ mã nguồn C# ASP.NET Core MVC + kịch bản SQL Server 15 bảng.
+
+--------------------------------------------------------------------------------
+CÁCH 1: CHẠY THỬ NGAY LẬP TỨC (CHỈ MẤT 3 GIÂY)
+--------------------------------------------------------------------------------
+Bước 1: Giải nén toàn bộ file [AgriTrace_Full_Portable.zip] ra một thư mục bất kỳ (Desktop, ổ D, USB...).
+Bước 2: Nháy đúp vào file [Chay_Ung_Dung_AgriTrace.bat].
+        (Nếu Windows SmartScreen hiện bảng xanh hỏi xác nhận, bấm "More info" -> "Run anyway").
+Bước 3: Trình duyệt sẽ tự động mở tại địa chỉ: http://localhost:5088
+
+* LƯU Ý VỀ CƠ SỞ DỮ LIỆU KHI CHẠY TRÊN MÁY KHÁC:
+  - Nếu máy đó CÓ cài sẵn SQL Server LocalDB ((localdb)\MSSQLLocalDB): Hệ thống tự động tạo CSDL [AgriTracePlatformDb] gồm đủ 15 bảng và nạp sẵn dữ liệu mẫu.
+  - Nếu máy đó CHƯA cài SQL Server: Hệ thống tự động kích hoạt cơ chế dự phòng In-Memory (nạp sẵn đầy đủ 15 bảng, sản phẩm, lô hàng, tem QR) để chạy mượt mà ngay lập tức mà không báo lỗi kết nối!
+  - Nếu muốn trỏ sang SQL Server Express (.\SQLEXPRESS): Mở file [App\appsettings.json] bằng Notepad và sửa chuỗi DefaultConnection.
+
+--------------------------------------------------------------------------------
+CÁCH 2: MỞ MÃ NGUỒN CHỈNH SỬA TRÊN VISUAL STUDIO / VS CODE
+--------------------------------------------------------------------------------
+- Mở thư mục [SourceCode\] -> Nháy đúp vào [AgriTraceSystem.sln] trên Visual Studio 2022/2026 và nhấn F5.
+- Kịch bản khởi tạo SQL Server cho SSMS nằm tại: [SourceCode\Database\AgriTraceDb_SqlServer.sql].
+
+--------------------------------------------------------------------------------
+TÀI KHOẢN ĐĂNG NHẬP QUẢN TRỊ (http://localhost:5088/Account/Login)
+--------------------------------------------------------------------------------
+Mật khẩu mặc định chung: 123456 (hoặc bấm nút "Truy cập ->" trên màn hình đăng nhập)
+  - Quản trị hệ thống  : admin@agritrace.vn
+  - Kỹ thuật sản xuất  : sanxuat@agritrace.vn
+  - Đóng gói & Tem QR  : donggoi@agritrace.vn
+  - Kiểm định chất lượng: kiemdinh@agritrace.vn
+  - Điều phối phân phối: phanphoi@agritrace.vn
+
+Mã QR tra cứu thử nhanh: VN-AT-893601 | VN-AT-893602 | VN-AT-893606 (Cảnh báo thu hồi)
+================================================================================

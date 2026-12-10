@@ -1,0 +1,109 @@
+@model List<AppUser>
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Thành viên & Phân quyền";
+    var orgs = ViewBag.Organizations as List<Organization> ?? new();
+}
+
+<div class="admin-page-header">
+    <div>
+        <h1>Thành viên trực thuộc & Phân quyền</h1>
+        <p>Quản lý tài khoản nhân sự vận hành và gán nhóm quyền theo từng đơn vị trong chuỗi cung ứng.</p>
+    </div>
+    <button type="button" class="btn btn-primary" onclick="document.getElementById('usrId').value='';document.getElementById('usrName').value='';document.getElementById('usrEmail').value='';document.getElementById('usrPhone').value='';document.getElementById('usrTitle').textContent='Cấp tài khoản thành viên mới';toggleFormDrawer('usrDrawer', true);">+ Thêm thành viên</button>
+</div>
+
+<div id="usrDrawer" class="card-surface collapsible-drawer">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <h3 id="usrTitle" style="margin:0;font-size:1.02rem;">Cấp tài khoản thành viên mới</h3>
+        <button type="button" class="btn btn-outline btn-sm" onclick="toggleFormDrawer('usrDrawer', false)">Đóng ✕</button>
+    </div>
+    <form asp-action="SaveUser" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" id="usrId" name="userId" value="" />
+        <div class="form-grid">
+            <div class="form-group">
+                <label>Họ và tên *</label>
+                <input type="text" id="usrName" name="fullName" class="form-control" required />
+            </div>
+            <div class="form-group">
+                <label>Email đăng nhập *</label>
+                <input type="email" id="usrEmail" name="email" class="form-control" required />
+            </div>
+            <div class="form-group">
+                <label>Số điện thoại *</label>
+                <input type="text" id="usrPhone" name="phoneNumber" class="form-control" required />
+            </div>
+            <div class="form-group">
+                <label>Nhóm quyền *</label>
+                <select id="usrRole" name="role" class="form-control">
+                    <option value="Admin">Quản trị hệ thống</option>
+                    <option value="Producer">Kỹ thuật sản xuất</option>
+                    <option value="Packager">Phụ trách đóng gói & Tem QR</option>
+                    <option value="Inspector">Chuyên viên kiểm định</option>
+                    <option value="Distributor">Điều phối phân phối</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Đơn vị trực thuộc *</label>
+                <select id="usrOrg" name="organizationId" class="form-control">
+                    @foreach (var o in orgs)
+                    {
+                        <option value="@o.OrganizationId">@o.OrganizationName</option>
+                    }
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Mật khẩu (Bỏ trống để mặc định 123456)</label>
+                <input type="password" name="password" class="form-control" placeholder="123456" />
+            </div>
+        </div>
+        <div style="text-align:right;">
+            <button type="submit" class="btn btn-primary">Lưu tài khoản</button>
+        </div>
+    </form>
+</div>
+
+<div class="card-surface">
+    <div class="table-toolbar">
+        <span style="font-weight:700;font-size:0.92rem;">Danh sách tài khoản (@Model.Count)</span>
+        <input type="text" class="table-search-input" placeholder="Tìm theo họ tên, email, đơn vị..." oninput="filterDataTable(this)" />
+    </div>
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Họ và tên</th>
+                    <th>Thông tin liên hệ</th>
+                    <th>Nhóm quyền</th>
+                    <th>Đơn vị trực thuộc</th>
+                    <th>Trạng thái</th>
+                    <th style="text-align:right;">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var u in Model)
+                {
+                    <tr>
+                        <td><strong>@u.FullName</strong></td>
+                        <td>@u.Email<br /><small style="color:#64748b;">@u.PhoneNumber</small></td>
+                        <td><span class="badge-status st-info">@AccountController.GetVietnameseRole(u.Role)</span></td>
+                        <td>@u.Organization?.OrganizationName</td>
+                        <td><span class="badge-status @(u.IsActive ? "st-good" : "st-danger")">@(u.IsActive ? "Hoạt động" : "Tạm khóa")</span></td>
+                        <td style="text-align:right;white-space:nowrap;">
+                            <button type="button" class="btn btn-outline btn-sm"
+                                    onclick='document.getElementById("usrId").value="@u.UserId";document.getElementById("usrName").value=@Html.Raw(System.Text.Json.JsonSerializer.Serialize(u.FullName));document.getElementById("usrEmail").value="@u.Email";document.getElementById("usrPhone").value="@u.PhoneNumber";document.getElementById("usrRole").value="@u.Role";document.getElementById("usrOrg").value=@u.OrganizationId;document.getElementById("usrTitle").textContent="Phân quyền & Cập nhật @u.FullName";toggleFormDrawer("usrDrawer", true);'>
+                                Phân quyền / Sửa
+                            </button>
+                            <form asp-action="ToggleUserStatus" method="post" style="display:inline;margin:0;">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="userId" value="@u.UserId" />
+                                <button type="submit" class="btn @(u.IsActive ? "btn-warning" : "btn-primary") btn-sm">@(u.IsActive ? "Khóa" : "Mở")</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

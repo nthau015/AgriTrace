@@ -1,0 +1,153 @@
+@model AdminDashboardViewModel
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Tổng quan hệ thống";
+    bool canCreateBatch = User.IsInRole("Admin") || User.IsInRole("Producer");
+}
+
+<div class="admin-page-header">
+    <div>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <h1>Tổng quan vận hành chuỗi cung ứng</h1>
+            <span class="badge-status @(Model.DatabaseMode == "SQL Server" ? "st-good" : "st-warn")" title="Chế độ lưu trữ dữ liệu hiện tại">
+                🗄️ CSDL: @Model.DatabaseMode
+            </span>
+        </div>
+        <p>Giám sát sản lượng, trạng thái lô hàng, lượt quét tem QR và cảnh báo chất lượng toàn hệ thống.</p>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <a asp-action="ExportSummaryCsv" class="btn btn-outline btn-sm">📥 Xuất file báo cáo (.CSV)</a>
+        @if (canCreateBatch)
+        {
+            <a asp-action="Batches" class="btn btn-primary btn-sm">+ Tạo lô sản xuất</a>
+        }
+    </div>
+</div>
+
+<div class="kpi-grid">
+    <div class="kpi-card">
+        <div><div class="kpi-value">@Model.TotalBatches</div><div class="kpi-label">Tổng số lô hàng</div></div>
+        <span style="font-size:1.7rem;">📦</span>
+    </div>
+    <div class="kpi-card">
+        <div><div class="kpi-value">@Model.ActiveQRCodes</div><div class="kpi-label">Lô tem đang kích hoạt</div></div>
+        <span style="font-size:1.7rem;">🏷️</span>
+    </div>
+    <div class="kpi-card">
+        <div><div class="kpi-value">@Model.TotalScans</div><div class="kpi-label">Lượt quét QR sản phẩm</div></div>
+        <span style="font-size:1.7rem;">📱</span>
+    </div>
+    <div class="kpi-card">
+        <div><div class="kpi-value">@Model.TotalHarvestedKg.ToString("N0") <small style="font-size:0.9rem;font-weight:700;color:#64748b;">kg</small></div><div class="kpi-label">Sản lượng thu hoạch</div></div>
+        <span style="font-size:1.7rem;">🧺</span>
+    </div>
+    <div class="kpi-card">
+        <div><div class="kpi-value">@Model.TotalPackages.ToString("N0")</div><div class="kpi-label">Số kiện đã đóng gói</div></div>
+        <span style="font-size:1.7rem;">🎁</span>
+    </div>
+    <div class="kpi-card">
+        <div><div class="kpi-value">@Model.TotalOrganizations</div><div class="kpi-label">Đơn vị liên kết</div></div>
+        <span style="font-size:1.7rem;">🏢</span>
+    </div>
+    <div class="kpi-card">
+        <div><div class="kpi-value" style="color:#d97706;">@Model.OpenAlertsCount</div><div class="kpi-label">Cảnh báo chờ xử lý</div></div>
+        <span style="font-size:1.7rem;">⚠️</span>
+    </div>
+    <div class="kpi-card">
+        <div><div class="kpi-value" style="color:#dc2626;">@Model.ActiveRecallsCount</div><div class="kpi-label">Lô đang thu hồi</div></div>
+        <span style="font-size:1.7rem;">🚨</span>
+    </div>
+</div>
+
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:18px;margin-bottom:20px;">
+    <div class="card-surface">
+        <h3 style="margin-top:0;font-size:1.02rem;">Tỷ lệ trạng thái các lô hàng</h3>
+        <div style="display:flex;flex-direction:column;gap:12px;">
+            @foreach (var kv in Model.BatchesByStatus)
+            {
+                int pct = Model.TotalBatches > 0 ? (int)Math.Round(kv.Value * 100.0 / Model.TotalBatches) : 0;
+                string barColor = kv.Key.Contains("thu hồi") || kv.Key.Contains("Cảnh báo") ? "#dc2626" : "#00b14f";
+                <div>
+                    <div style="display:flex;justify-content:space-between;font-size:0.85rem;font-weight:600;margin-bottom:4px;">
+                        <span>@kv.Key</span>
+                        <span>@kv.Value lô (@pct%)</span>
+                    </div>
+                    <div style="height:8px;background:#e5e7eb;border-radius:999px;overflow:hidden;">
+                        <div style="height:100%;width:@pct%;background:@barColor;border-radius:999px;"></div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="card-surface">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+            <h3 style="margin:0;font-size:1.02rem;">Cảnh báo chất lượng gần đây</h3>
+            @if (User.IsInRole("Admin") || User.IsInRole("Inspector"))
+            {
+                <a asp-action="Alerts" class="btn btn-outline btn-sm">Xem tất cả</a>
+            }
+        </div>
+        @if (!Model.RecentAlerts.Any())
+        {
+            <p style="color:#64748b;font-size:0.86rem;">Hiện chưa có cảnh báo chất lượng nào phát sinh.</p>
+        }
+        else
+        {
+            @foreach (var al in Model.RecentAlerts)
+            {
+                <div style="padding:10px 12px;border-radius:10px;background:@(al.Severity == "Khẩn cấp" ? "#fef2f2" : "#fffbeb");border:1px solid @(al.Severity == "Khẩn cấp" ? "#fca5a5" : "#fde68a");margin-bottom:9px;">
+                    <div style="display:flex;justify-content:space-between;font-size:0.78rem;font-weight:700;">
+                        <span style="color:@(al.Severity == "Khẩn cấp" ? "#991b1b" : "#92400e");">[@al.Severity] @al.Batch?.BatchCode</span>
+                        <span>@al.Status</span>
+                    </div>
+                    <div style="font-weight:700;font-size:0.88rem;margin:2px 0;">@al.Title</div>
+                    <div style="font-size:0.8rem;color:#475569;">@al.Description</div>
+                </div>
+            }
+        }
+    </div>
+</div>
+
+<div class="card-surface">
+    <div class="table-toolbar">
+        <h3 style="margin:0;font-size:1.05rem;">Lô hàng cập nhật mới nhất</h3>
+        <a asp-action="Batches" class="btn btn-outline btn-sm">Quản lý lô hàng →</a>
+    </div>
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Mã lô</th>
+                    <th>Sản phẩm</th>
+                    <th>Đơn vị sản xuất</th>
+                    <th>Sản lượng</th>
+                    <th>Trạng thái</th>
+                    <th>Lượt quét</th>
+                    <th style="text-align:right;">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var b in Model.RecentBatches)
+                {
+                    var qr = b.BatchQRCodes.FirstOrDefault(q => q.IsActive);
+                    string statusBadge = b.Status == "Đang thu hồi" || b.Status == "Cảnh báo sự cố"
+                        ? "st-danger"
+                        : (b.Status == "Đang phân phối" || b.Status == "Đạt kiểm định" ? "st-good" : "st-info");
+                    <tr>
+                        <td><strong>@b.BatchCode</strong></td>
+                        <td>@b.Product?.ProductName</td>
+                        <td>@b.Producer?.OrganizationName</td>
+                        <td>@b.InitialQuantity.ToString("N0") @b.Unit</td>
+                        <td><span class="badge-status @statusBadge">@b.Status</span></td>
+                        <td>@(qr?.ScanCount ?? 0)</td>
+                        <td style="text-align:right;">
+                            <a asp-action="BatchDetails" asp-route-id="@b.BatchId" class="btn btn-primary btn-sm">Theo dõi</a>
+                            <a asp-controller="Trace" asp-action="Batch" asp-route-id="@(qr?.QRToken ?? b.BatchCode)" target="_blank" class="btn btn-outline btn-sm">Hộ chiếu</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

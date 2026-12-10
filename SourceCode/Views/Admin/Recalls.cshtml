@@ -1,0 +1,121 @@
+@model List<RecallCase>
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Thu hồi sản phẩm";
+    var batches = ViewBag.Batches as List<Batch> ?? new();
+}
+
+<div class="admin-page-header">
+    <div>
+        <h1>Quản lý thu hồi sản phẩm theo lô</h1>
+        <p>Kích hoạt cảnh báo trên mã QR công khai và theo dõi tiến độ thu hồi tại từng đơn vị phân phối.</p>
+    </div>
+    <button type="button" class="btn btn-danger" onclick="toggleFormDrawer('recallDrawer')">+ Phát lệnh thu hồi</button>
+</div>
+
+<div id="recallDrawer" class="card-surface collapsible-drawer" style="border-color:#fca5a5;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <h3 style="margin:0;font-size:1.02rem;color:#991b1b;">Kích hoạt lệnh thu hồi lô hàng</h3>
+        <button type="button" class="btn btn-outline btn-sm" onclick="toggleFormDrawer('recallDrawer', false)">Đóng ✕</button>
+    </div>
+    <form asp-action="CreateRecall" method="post">
+        @Html.AntiForgeryToken()
+        <div class="form-grid">
+            <div class="form-group">
+                <label>Lô hàng cần thu hồi *</label>
+                <select name="batchId" class="form-control" required>
+                    @foreach (var b in batches.Where(x => x.Status != "Đang thu hồi" && x.Status != "Đã thu hồi"))
+                    {
+                        <option value="@b.BatchId">@b.BatchCode — @b.Product?.ProductName (@b.Status)</option>
+                    }
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Ghi chú vận hành</label>
+                <input type="text" name="notes" class="form-control" placeholder="Hướng dẫn niêm phong, tập kết..." />
+            </div>
+        </div>
+        <div class="form-group">
+            <label>Lý do thu hồi hiển thị công khai *</label>
+            <textarea name="reason" rows="2" class="form-control" required></textarea>
+        </div>
+        <div style="text-align:right;">
+            <button type="submit" class="btn btn-danger" onclick="return confirm('Xác nhận phát lệnh thu hồi cho lô hàng này?');">
+                Kích hoạt thu hồi
+            </button>
+        </div>
+    </form>
+</div>
+
+@foreach (var rc in Model)
+{
+    <div class="card-surface" style="margin-bottom:18px;border-left:4px solid @(rc.Status == "Đang thu hồi" ? "#dc2626" : "#00b14f");">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;margin-bottom:12px;">
+            <div>
+                <div style="display:flex;gap:8px;align-items:center;">
+                    <span class="badge-status @(rc.Status == "Đang thu hồi" ? "st-danger" : "st-good")">@rc.Status</span>
+                    <strong>Lô @rc.Batch?.BatchCode — @rc.Batch?.Product?.ProductName</strong>
+                </div>
+                <div style="font-size:0.85rem;color:#334155;margin-top:5px;">
+                    <strong>Nguyên nhân:</strong> @rc.Reason
+                </div>
+                <div style="font-size:0.78rem;color:#64748b;margin-top:3px;">
+                    Thời gian phát lệnh: @rc.StartDate.ToString("dd/MM/yyyy HH:mm") • Phụ trách: @rc.Creator?.FullName
+                </div>
+            </div>
+            <div style="display:flex;gap:8px;">
+                <a asp-controller="Trace" asp-action="Batch" asp-route-id="@rc.Batch?.BatchCode" target="_blank" class="btn btn-outline btn-sm">Xem hộ chiếu QR</a>
+                @if (rc.Status == "Đang thu hồi")
+                {
+                    <form asp-action="CompleteRecall" method="post" style="margin:0;">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="recallId" value="@rc.RecallId" />
+                        <button type="submit" class="btn btn-primary btn-sm">Hoàn tất thu hồi</button>
+                    </form>
+                }
+            </div>
+        </div>
+
+        @if (rc.RecallRecipients.Any())
+        {
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Điểm phân phối tiếp nhận</th>
+                            <th>Phiếu giao</th>
+                            <th>Khối lượng ảnh hưởng</th>
+                            <th>Trạng thái</th>
+                            <th>Ghi chú</th>
+                            <th style="text-align:right;">Cập nhật tiến độ</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var rr in rc.RecallRecipients)
+                        {
+                            <tr>
+                                <td><strong>@rr.Organization?.OrganizationName</strong><br /><small style="color:#64748b;">📞 @rr.Organization?.PhoneNumber</small></td>
+                                <td>#@rr.TransferId</td>
+                                <td><strong>@rr.AffectedQuantity.ToString("N0") @rc.Batch?.Unit</strong></td>
+                                <td><span class="badge-status @(rr.Status == "Đã gửi thông báo" ? "st-warn" : "st-good")">@rr.Status</span></td>
+                                <td style="font-size:0.82rem;">@rr.Notes</td>
+                                <td style="text-align:right;">
+                                    <form asp-action="UpdateRecipientStatus" method="post" style="display:inline-flex;gap:6px;">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="recipientId" value="@rr.RecallRecipientId" />
+                                        <select name="status" class="form-control" style="padding:5px 8px;font-size:0.8rem;min-width:155px;">
+                                            <option value="Đã gửi thông báo" selected="@(rr.Status == "Đã gửi thông báo")">Đã gửi thông báo</option>
+                                            <option value="Đã xác nhận thu hồi" selected="@(rr.Status == "Đã xác nhận thu hồi")">Đã xác nhận thu hồi</option>
+                                            <option value="Đã hoàn trả kho" selected="@(rr.Status == "Đã hoàn trả kho")">Đã hoàn trả kho</option>
+                                        </select>
+                                        <button type="submit" class="btn btn-outline btn-sm">Lưu</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+}

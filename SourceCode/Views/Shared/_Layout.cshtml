@@ -1,0 +1,126 @@
+@{
+    var ctrl = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    var act = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+    bool isAuth = User.Identity?.IsAuthenticated == true;
+    bool isCustomer = User.IsInRole("Customer");
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - AgriTrace</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <header class="site-header">
+        <div class="container-app topbar-inner">
+            <a asp-controller="Home" asp-action="Index" class="brand-logo">
+                <span class="brand-icon">AT</span>
+                <span>
+                    AgriTrace
+                    <span class="brand-sub">Truy xuất nguồn gốc chuẩn Quốc gia</span>
+                </span>
+            </a>
+
+            <nav class="nav-links">
+                <a asp-controller="Home" asp-action="Index" class="@(ctrl == "Home" ? "active" : "")">Trang chủ</a>
+                <a asp-controller="Catalog" asp-action="Index" class="@(ctrl == "Catalog" ? "active" : "")">Sản phẩm</a>
+                <a asp-controller="Partners" asp-action="Index" class="@(ctrl == "Partners" ? "active" : "")">Đơn vị liên kết</a>
+                <a asp-controller="Trace" asp-action="Scan" class="@(ctrl == "Trace" && act != "History" ? "active" : "")">Quét mã QR</a>
+
+                @if (isAuth)
+                {
+                    <a asp-controller="Trace" asp-action="History" class="@(ctrl == "Trace" && act == "History" ? "active" : "")">🕒 Lịch sử quét</a>
+                    @if (!isCustomer)
+                    {
+                        <a asp-controller="Admin" asp-action="Dashboard" class="btn-nav-primary">Cổng Quản trị</a>
+                    }
+                    else
+                    {
+                        <form asp-controller="Account" asp-action="Logout" method="post" style="margin:0 0 0 6px;display:inline;">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-outline btn-sm" style="border-radius:999px;padding:7px 14px;">Đăng xuất (@User.Identity?.Name)</button>
+                        </form>
+                    }
+                }
+                else
+                {
+                    <a asp-controller="Account" asp-action="Register" class="@(ctrl == "Account" && act == "Register" ? "active" : "")">Đăng ký</a>
+                    <a asp-controller="Account" asp-action="Login" class="btn-nav-primary">Đăng nhập</a>
+                }
+            </nav>
+        </div>
+    </header>
+
+    <main>
+        @if (TempData["Success"] != null)
+        {
+            <div class="container-app" style="margin-top:16px;">
+                <div class="alert-banner alert-success">@TempData["Success"]</div>
+            </div>
+        }
+        @if (TempData["Warning"] != null)
+        {
+            <div class="container-app" style="margin-top:16px;">
+                <div class="alert-banner alert-warning">@TempData["Warning"]</div>
+            </div>
+        }
+        @if (TempData["Error"] != null)
+        {
+            <div class="container-app" style="margin-top:16px;">
+                <div class="alert-banner alert-error">@TempData["Error"]</div>
+            </div>
+        }
+
+        @RenderBody()
+    </main>
+
+    <footer class="no-print" style="background:#062c1f;color:#cbd5e1;padding:38px 0;margin-top:56px;font-size:0.86rem;">
+        <div class="container-app" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:26px;">
+            <div>
+                <div style="font-weight:800;font-size:1.05rem;color:#fff;margin-bottom:8px;">AgriTrace Platform</div>
+                <p style="margin:0;line-height:1.6;">Giải pháp quản lý vùng trồng, số hóa nhật ký sản xuất điện tử và truy xuất nguồn gốc nông sản theo lô đạt tiêu chuẩn Quốc gia.</p>
+            </div>
+            <div>
+                <div style="font-weight:700;color:#fff;margin-bottom:8px;">Tiêu chuẩn tuân thủ</div>
+                <div>• Thông tư 02/2024/TT-BKHCN</div>
+                <div>• Tiêu chuẩn Quốc gia TCVN 12850:2019</div>
+                <div>• Chuẩn mã số định danh GS1 & VietGAP / GlobalGAP</div>
+            </div>
+            <div>
+                <div style="font-weight:700;color:#fff;margin-bottom:8px;">Trung tâm Hỗ trợ 24/7</div>
+                <div>• Tổng đài CSKH: 1900 6886</div>
+                <div>• Email: hotro@agritrace.vn</div>
+                <div>• Cổng kết nối doanh nghiệp & hợp tác xã toàn quốc</div>
+            </div>
+        </div>
+    </footer>
+
+    <nav class="mobile-bottom-bar no-print">
+        <a asp-controller="Home" asp-action="Index" class="@(ctrl == "Home" ? "active" : "")"><span>🏠</span><span>Trang chủ</span></a>
+        <a asp-controller="Catalog" asp-action="Index" class="@(ctrl == "Catalog" ? "active" : "")"><span>🌿</span><span>Sản phẩm</span></a>
+        <a asp-controller="Trace" asp-action="Scan" class="scan-fab"><span>📷</span><span>Quét</span></a>
+        @if (isAuth)
+        {
+            <a asp-controller="Trace" asp-action="History" class="@(ctrl == "Trace" && act == "History" ? "active" : "")"><span>🕒</span><span>Lịch sử</span></a>
+            @if (!isCustomer)
+            {
+                <a asp-controller="Admin" asp-action="Dashboard" class="@(ctrl == "Admin" ? "active" : "")"><span>⚙️</span><span>Quản trị</span></a>
+            }
+            else
+            {
+                <a asp-controller="Partners" asp-action="Index" class="@(ctrl == "Partners" ? "active" : "")"><span>🏢</span><span>Đơn vị</span></a>
+            }
+        }
+        else
+        {
+            <a asp-controller="Partners" asp-action="Index" class="@(ctrl == "Partners" ? "active" : "")"><span>🏢</span><span>Đơn vị</span></a>
+            <a asp-controller="Account" asp-action="Login" class="@(ctrl == "Account" ? "active" : "")"><span>🔐</span><span>Đăng nhập</span></a>
+        }
+    </nav>
+
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

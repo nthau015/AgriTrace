@@ -1,0 +1,44 @@
+@model List<Organization>
+@{
+    ViewData["Title"] = "Đơn vị Liên kết trong Chuỗi Cung Ứng";
+    string? selectedType = ViewBag.SelectedType as string;
+    string[] orgTypes = { "Cơ sở sản xuất", "Cơ sở đóng gói", "Đơn vị kiểm định", "Nhà phân phối" };
+}
+
+<div class="container-app" style="padding-top:26px;">
+    <div class="section-head">
+        <div>
+            <span class="section-eyebrow">Mạng lưới doanh nghiệp</span>
+            <h1 style="margin:0;font-size:1.5rem;">Đơn vị sản xuất, kiểm định và phân phối liên kết</h1>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <a asp-action="Index" class="btn @(string.IsNullOrEmpty(selectedType) ? "btn-primary" : "btn-outline") btn-sm">Tất cả</a>
+            @foreach (var t in orgTypes)
+            {
+                <a asp-action="Index" asp-route-type="@t" class="btn @(selectedType == t ? "btn-primary" : "btn-outline") btn-sm">@t</a>
+            }
+        </div>
+    </div>
+
+    <div class="product-grid">
+        @foreach (var org in Model)
+        {
+            <div class="card-surface" style="display:flex;flex-direction:column;justify-content:space-between;">
+                <div>
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                        <span class="badge-status st-info">@org.OrganizationType</span>
+                        <span class="badge-status st-good">✓ Verified</span>
+                    </div>
+                    <h3 style="margin:0 0 6px;font-size:1.04rem;">@org.OrganizationName</h3>
+                    <div style="font-size:0.83rem;color:#475569;margin-bottom:4px;">📍 @org.Address</div>
+                    <div style="font-size:0.83rem;color:#475569;margin-bottom:8px;">📞 @org.PhoneNumber • ✉️ @org.Email</div>
+                    <p style="font-size:0.84rem;color:#64748b;margin:0 0 14px;">@org.Description</p>
+                </div>
+                <div style="display:flex;justify-content:space-between;align-items:center;padding-top:11px;border-top:1px solid #f1f5f9;">
+                    <span style="font-size:0.8rem;color:#64748b;font-weight:600;">@org.ProducedBatches.Count lô sản xuất</span>
+                    <a asp-action="Profile" asp-route-id="@org.OrganizationId" class="btn btn-outline btn-sm">Xem hồ sơ →</a>
+                </div>
+            </div>
+        }
+    </div>
+</div>

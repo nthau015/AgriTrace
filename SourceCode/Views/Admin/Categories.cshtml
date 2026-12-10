@@ -1,0 +1,69 @@
+@model List<ProductCategory>
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Nhóm ngành hàng";
+}
+
+<div class="admin-page-header">
+    <div>
+        <h1>Nhóm ngành hàng nông sản</h1>
+        <p>Phân loại danh mục sản phẩm trồng trọt, ngũ cốc và nông sản chế biến.</p>
+    </div>
+    <button type="button" class="btn btn-primary" onclick="document.getElementById('catId').value=0;document.getElementById('catName').value='';document.getElementById('catDesc').value='';document.getElementById('catTitle').textContent='Thêm nhóm ngành hàng';toggleFormDrawer('catDrawer', true);">+ Thêm mới</button>
+</div>
+
+<div id="catDrawer" class="card-surface collapsible-drawer">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <h3 id="catTitle" style="margin:0;font-size:1.02rem;">Thêm nhóm ngành hàng</h3>
+        <button type="button" class="btn btn-outline btn-sm" onclick="toggleFormDrawer('catDrawer', false)">Đóng ✕</button>
+    </div>
+    <form asp-action="SaveCategory" method="post" style="display:grid;grid-template-columns:1fr 1.6fr auto;gap:12px;align-items:end;">
+        @Html.AntiForgeryToken()
+        <input type="hidden" id="catId" name="categoryId" value="0" />
+        <div class="form-group" style="margin:0;">
+            <label>Tên ngành hàng *</label>
+            <input type="text" id="catName" name="categoryName" class="form-control" required />
+        </div>
+        <div class="form-group" style="margin:0;">
+            <label>Mô tả</label>
+            <input type="text" id="catDesc" name="description" class="form-control" />
+        </div>
+        <button type="submit" class="btn btn-primary">Lưu</button>
+    </form>
+</div>
+
+<div class="card-surface">
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>Mã</th>
+                <th>Tên nhóm ngành hàng</th>
+                <th>Mô tả</th>
+                <th>Số sản phẩm</th>
+                <th style="text-align:right;">Thao tác</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var c in Model)
+            {
+                <tr>
+                    <td>#@c.CategoryId</td>
+                    <td><strong>@c.CategoryName</strong></td>
+                    <td>@c.Description</td>
+                    <td>@c.Products.Count</td>
+                    <td style="text-align:right;white-space:nowrap;">
+                        <button type="button" class="btn btn-outline btn-sm"
+                                onclick='document.getElementById("catId").value=@c.CategoryId;document.getElementById("catName").value=@Html.Raw(System.Text.Json.JsonSerializer.Serialize(c.CategoryName));document.getElementById("catDesc").value=@Html.Raw(System.Text.Json.JsonSerializer.Serialize(c.Description ?? ""));document.getElementById("catTitle").textContent="Cập nhật ngành hàng #@c.CategoryId";toggleFormDrawer("catDrawer", true);'>
+                            Sửa
+                        </button>
+                        <form asp-action="DeleteCategory" method="post" style="display:inline;margin:0;" onsubmit="return confirm('Xóa nhóm ngành hàng này?');">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@c.CategoryId" />
+                            <button type="submit" class="btn btn-danger btn-sm">Xóa</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

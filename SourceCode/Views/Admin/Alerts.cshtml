@@ -1,0 +1,108 @@
+@model List<BatchAlert>
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Cảnh báo chất lượng";
+    var batches = ViewBag.Batches as List<Batch> ?? new();
+}
+
+<div class="admin-page-header">
+    <div>
+        <h1>Cảnh báo chất lượng lô hàng</h1>
+        <p>Theo dõi và xử lý các cảnh báo sai lệch nhiệt độ bảo quản, quy cách đóng gói hoặc an toàn thực phẩm.</p>
+    </div>
+    <button type="button" class="btn btn-warning" onclick="toggleFormDrawer('alertDrawer')">+ Viết cảnh báo mới</button>
+</div>
+
+<div id="alertDrawer" class="card-surface collapsible-drawer">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <h3 style="margin:0;font-size:1.02rem;">Ghi nhận cảnh báo sự cố</h3>
+        <button type="button" class="btn btn-outline btn-sm" onclick="toggleFormDrawer('alertDrawer', false)">Đóng ✕</button>
+    </div>
+    <form asp-action="SaveAlert" method="post">
+        @Html.AntiForgeryToken()
+        <div class="form-grid">
+            <div class="form-group">
+                <label>Lô hàng liên quan *</label>
+                <select name="batchId" class="form-control" required>
+                    @foreach (var b in batches)
+                    {
+                        <option value="@b.BatchId">@b.BatchCode — @b.Product?.ProductName</option>
+                    }
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Nhóm sự cố *</label>
+                <input type="text" name="alertType" class="form-control" placeholder="VD: Sự cố bảo quản lạnh / Bao bì..." required />
+            </div>
+            <div class="form-group">
+                <label>Mức độ *</label>
+                <select name="severity" class="form-control">
+                    <option value="Khẩn cấp">Khẩn cấp</option>
+                    <option value="Cao">Cao</option>
+                    <option value="Trung bình">Trung bình</option>
+                    <option value="Thấp">Thấp</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Tiêu đề cảnh báo *</label>
+                <input type="text" name="title" class="form-control" required />
+            </div>
+        </div>
+        <div class="form-group">
+            <label>Nội dung chi tiết *</label>
+            <textarea name="description" rows="2" class="form-control" required></textarea>
+        </div>
+        <div style="text-align:right;">
+            <button type="submit" class="btn btn-warning">Phát cảnh báo</button>
+        </div>
+    </form>
+</div>
+
+<div class="card-surface">
+    <div class="table-toolbar">
+        <span style="font-weight:700;font-size:0.92rem;">Danh sách cảnh báo (@Model.Count)</span>
+        <input type="text" class="table-search-input" placeholder="Tìm theo mã lô, tiêu đề, trạng thái..." oninput="filterDataTable(this)" />
+    </div>
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Thời gian</th>
+                    <th>Mức độ</th>
+                    <th>Lô hàng</th>
+                    <th>Nội dung sự cố</th>
+                    <th>Trạng thái</th>
+                    <th style="text-align:right;">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var a in Model)
+                {
+                    <tr>
+                        <td>@a.CreatedAt.ToString("dd/MM/yyyy HH:mm")</td>
+                        <td><span class="badge-status @(a.Severity == "Khẩn cấp" || a.Severity == "Cao" ? "st-danger" : "st-warn")">@a.Severity</span></td>
+                        <td><strong>@a.Batch?.BatchCode</strong><br /><small style="color:#64748b;">@a.Batch?.Product?.ProductName</small></td>
+                        <td>
+                            <strong>@a.Title</strong>
+                            <div style="font-size:0.83rem;color:#475569;">@a.Description</div>
+                        </td>
+                        <td>
+                            <span class="badge-status @(a.Status == "Đã giải quyết" ? "st-good" : "st-warn")">@a.Status</span>
+                        </td>
+                        <td style="text-align:right;white-space:nowrap;">
+                            @if (a.Status != "Đã giải quyết")
+                            {
+                                <form asp-action="ResolveAlert" method="post" style="display:inline;margin:0;">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@a.AlertId" />
+                                    <button type="submit" class="btn btn-primary btn-sm">Hoàn tất xử lý</button>
+                                </form>
+                                <a asp-action="Recalls" class="btn btn-danger btn-sm">Thu hồi</a>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

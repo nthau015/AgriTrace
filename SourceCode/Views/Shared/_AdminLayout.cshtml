@@ -1,0 +1,126 @@
+@{
+    var act = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+    int openAlerts = ViewBag.OpenAlertsBadge as int? ?? 0;
+    int activeRecalls = ViewBag.ActiveRecallsBadge as int? ?? 0;
+
+    bool isAdmin = User.IsInRole("Admin");
+    bool isProducer = isAdmin || User.IsInRole("Producer");
+    bool isPackager = isAdmin || User.IsInRole("Packager");
+    bool isInspector = isAdmin || User.IsInRole("Inspector");
+    bool isDistributor = isAdmin || User.IsInRole("Distributor");
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Quản trị AgriTrace</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body style="padding-bottom:0;">
+    <div class="admin-shell">
+        <aside class="admin-sidebar no-print">
+            <a asp-controller="Home" asp-action="Index" style="background:rgba(255,255,255,0.06);padding:11px 12px;border-radius:10px;margin-bottom:8px;justify-content:flex-start;gap:10px;">
+                <span class="brand-icon" style="width:32px;height:32px;font-size:0.8rem;">AT</span>
+                <span>
+                    <strong style="display:block;color:#fff;font-size:0.95rem;">AgriTrace Portal</strong>
+                    <small style="color:#6ee7b7;font-size:0.71rem;">Quản trị chuỗi cung ứng</small>
+                </span>
+            </a>
+
+            <div class="admin-nav-group">Báo cáo & Theo dõi</div>
+            <a asp-action="Dashboard" class="@(act == "Dashboard" ? "active" : "")"><span>📊 Tổng quan hệ thống</span></a>
+            <a asp-action="Batches" class="@(act == "Batches" || act == "BatchDetails" ? "active" : "")"><span>📦 Danh sách lô hàng</span></a>
+
+            @if (isProducer)
+            {
+                <div class="admin-nav-group">Sản xuất & Thu hoạch</div>
+                <a asp-action="Cultivation" class="@(act == "Cultivation" ? "active" : "")"><span>🌱 Nhật ký canh tác</span></a>
+                <a asp-action="Harvests" class="@(act == "Harvests" ? "active" : "")"><span>🧺 Nhật ký thu hoạch</span></a>
+            }
+
+            @if (isPackager)
+            {
+                <div class="admin-nav-group">Đóng gói & Định danh QR</div>
+                <a asp-action="Packaging" class="@(act == "Packaging" ? "active" : "")"><span>🎁 Sơ chế & Đóng gói</span></a>
+                <a asp-action="QRCodes" class="@(act == "QRCodes" || act == "PrintStamp" ? "active" : "")"><span>🏷️ Quản lý lô tem QR</span></a>
+            }
+
+            @if (isInspector)
+            {
+                <div class="admin-nav-group">Kiểm định & Cảnh báo</div>
+                <a asp-action="Inspections" class="@(act == "Inspections" ? "active" : "")"><span>🔬 Chứng nhận kiểm định</span></a>
+                <a asp-action="Alerts" class="@(act == "Alerts" ? "active" : "")">
+                    <span>⚠️ Cảnh báo chất lượng</span>
+                    @if (openAlerts > 0)
+                    {
+                        <span class="badge-status st-warn">@openAlerts</span>
+                    }
+                </a>
+            }
+
+            @if (isDistributor)
+            {
+                <div class="admin-nav-group">Lưu thông & Phân phối</div>
+                <a asp-action="Transfers" class="@(act == "Transfers" ? "active" : "")"><span>🚚 Vận chuyển & Xuất hàng</span></a>
+            }
+
+            @if (isInspector || isDistributor)
+            {
+                <div class="admin-nav-group">An toàn chuỗi cung ứng</div>
+                <a asp-action="Recalls" class="@(act == "Recalls" ? "active" : "")">
+                    <span>🚨 Thu hồi sản phẩm</span>
+                    @if (activeRecalls > 0)
+                    {
+                        <span class="badge-status st-danger">@activeRecalls</span>
+                    }
+                </a>
+            }
+
+            @if (isAdmin)
+            {
+                <div class="admin-nav-group">Danh mục & Hệ thống</div>
+                <a asp-action="Categories" class="@(act == "Categories" ? "active" : "")"><span>🗂️ Nhóm ngành hàng</span></a>
+                <a asp-action="Products" class="@(act == "Products" ? "active" : "")"><span>🍊 Quản lý sản phẩm</span></a>
+                <a asp-action="Organizations" class="@(act == "Organizations" ? "active" : "")"><span>🏢 Doanh nghiệp & Đối tác</span></a>
+                <a asp-action="Users" class="@(act == "Users" ? "active" : "")"><span>👥 Thành viên & Phân quyền</span></a>
+            }
+
+            <div style="margin-top:auto;padding-top:16px;border-top:1px solid rgba(255,255,255,0.1);">
+                <div style="font-size:0.8rem;color:#a7f3d0;padding:0 8px 10px;">
+                    <div style="color:#fff;font-weight:700;">@User.Identity?.Name</div>
+                    <div style="opacity:0.9;">@(User.FindFirst("RoleDisplay")?.Value)</div>
+                    <div style="opacity:0.68;font-size:0.73rem;">@(User.FindFirst("OrganizationName")?.Value)</div>
+                </div>
+                <div style="display:flex;gap:6px;">
+                    <a asp-controller="Home" asp-action="Index" style="flex:1;justify-content:center;background:rgba(255,255,255,0.08);font-size:0.78rem;">🌐 Tra cứu</a>
+                    <form asp-controller="Account" asp-action="Logout" method="post" style="margin:0;flex:1;">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-danger btn-sm" style="width:100%;">Đăng xuất</button>
+                    </form>
+                </div>
+            </div>
+        </aside>
+
+        <div class="admin-main">
+            @if (TempData["Success"] != null)
+            {
+                <div class="alert-banner alert-success no-print">@TempData["Success"]</div>
+            }
+            @if (TempData["Warning"] != null)
+            {
+                <div class="alert-banner alert-warning no-print">@TempData["Warning"]</div>
+            }
+            @if (TempData["Error"] != null)
+            {
+                <div class="alert-banner alert-error no-print">@TempData["Error"]</div>
+            }
+
+            @RenderBody()
+        </div>
+    </div>
+
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

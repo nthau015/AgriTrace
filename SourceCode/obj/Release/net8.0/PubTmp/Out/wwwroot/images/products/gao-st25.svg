@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 180">
+  <ellipse cx="120" cy="162" rx="70" ry="9" fill="#fef9c3"/>
+  <rect x="78" y="36" width="84" height="116" rx="14" fill="#065f46"/>
+  <rect x="86" y="48" width="68" height="58" rx="8" fill="#ecfdf5"/>
+  <text x="120" y="76" text-anchor="middle" font-family="Segoe UI, sans-serif" font-weight="800" font-size="18" fill="#065f46">ST25</text>
+  <text x="120" y="95" text-anchor="middle" font-family="Segoe UI, sans-serif" font-weight="700" font-size="10" fill="#059669">ORGANIC RICE</text>
+  <path d="M94 132 Q120 112 146 132 Z" fill="#ffffff"/>
+  <path d="M64 136 Q52 92 66 56" stroke="#eab308" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <g fill="#facc15">
+    <ellipse cx="58" cy="70" rx="6" ry="3" transform="rotate(-30 58 70)"/>
+    <ellipse cx="56" cy="86" rx="6" ry="3" transform="rotate(-25 56 86)"/>
+    <ellipse cx="58" cy="102" rx="6" ry="3" transform="rotate(-20 58 102)"/>
+  </g>
+</svg>

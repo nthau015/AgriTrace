@@ -1,0 +1,45 @@
+@model PrintStampViewModel
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = $"In tem truy xuất - {Model.Batch.BatchCode}";
+}
+
+<div class="admin-page-header no-print">
+    <div>
+        <a asp-action="QRCodes" style="font-weight:600;font-size:0.84rem;">← Quay lại quản lý lô tem</a>
+        <h1>Mẫu in tem truy xuất nguồn gốc — Lô @Model.Batch.BatchCode</h1>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;">
+        <form method="get" asp-action="PrintStamp" style="display:flex;gap:6px;align-items:center;">
+            <input type="hidden" name="id" value="@Model.QRCode.QRCodeId" />
+            <label style="font-weight:600;font-size:0.84rem;">Số tem:</label>
+            <input type="number" name="copies" value="@Model.StampCopies" min="1" max="24" class="form-control" style="width:72px;" />
+            <button type="submit" class="btn btn-outline btn-sm">Áp dụng</button>
+        </form>
+        <button type="button" onclick="window.print()" class="btn btn-primary">🖨️ In tem (A4 / Decal nhiệt)</button>
+    </div>
+</div>
+
+<div class="stamp-sheet">
+    @for (int i = 0; i < Model.StampCopies; i++)
+    {
+        <div class="qr-stamp-label">
+            <div class="qr-stamp-box">
+                @Html.Raw(Model.QrSvgMarkup)
+            </div>
+            <div style="font-size:0.77rem;line-height:1.42;">
+                <div style="background:#00b14f;color:#fff;font-weight:800;padding:2px 8px;border-radius:5px;display:inline-block;margin-bottom:4px;font-size:0.68rem;">
+                    TEM TRUY XUẤT NGUỒN GỐC • GS1
+                </div>
+                <div style="font-weight:800;font-size:0.88rem;color:#063f2c;">@Model.Batch.Product?.ProductName</div>
+                <div><strong>Đơn vị SX:</strong> @Model.Batch.Producer?.OrganizationName</div>
+                <div><strong>Mã lô:</strong> @Model.Batch.BatchCode</div>
+                <div><strong>Mã định danh:</strong> <code>@Model.QRCode.QRToken</code></div>
+                <div><strong>Ngày thu hoạch:</strong> @(Model.Batch.HarvestDate?.ToString("dd/MM/yyyy") ?? DateTime.Now.ToString("dd/MM/yyyy"))</div>
+                <div style="color:#008f3f;font-weight:700;margin-top:2px;">
+                    ✓ @(Model.Batch.Product?.CertificationStandard ?? "VietGAP") • Quét QR để xác thực
+                </div>
+            </div>
+        </div>
+    }
+</div>

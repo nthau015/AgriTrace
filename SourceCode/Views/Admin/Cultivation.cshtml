@@ -1,0 +1,152 @@
+@model List<CultivationRecord>
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Nhật ký canh tác";
+    var batches = ViewBag.Batches as List<Batch> ?? new();
+    int? selectedBatchId = ViewBag.SelectedBatchId as int?;
+}
+
+<div class="admin-page-header">
+    <div>
+        <h1>Nhật ký sản xuất điện tử</h1>
+        <p>Ghi chép chi tiết các hoạt động canh tác, vật tư nông nghiệp và chăm sóc theo từng lô hàng.</p>
+    </div>
+    <button type="button" class="btn btn-primary" onclick="resetCultForm(); toggleFormDrawer('cultDrawer', true);">+ Viết nhật ký mới</button>
+</div>
+
+<div id="cultDrawer" class="card-surface collapsible-drawer">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <h3 id="diaryFormTitle" style="margin:0;font-size:1.02rem;">Thêm bản ghi nhật ký canh tác</h3>
+        <button type="button" class="btn btn-outline btn-sm" onclick="toggleFormDrawer('cultDrawer', false)">Đóng ✕</button>
+    </div>
+    <form asp-action="SaveCultivation" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" id="cultivationRecordId" name="cultivationRecordId" value="0" />
+        <div class="form-grid">
+            <div class="form-group">
+                <label>Lô sản xuất *</label>
+                <select id="cultBatchId" name="batchId" class="form-control" required>
+                    @foreach (var b in batches)
+                    {
+                        <option value="@b.BatchId" selected="@(selectedBatchId == b.BatchId)">@b.BatchCode — @b.Product?.ProductName</option>
+                    }
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Tên công việc *</label>
+                <input type="text" id="cultActivityType" name="activityType" list="activitySuggestions" class="form-control" placeholder="Chọn hoặc nhập tên công việc..." required />
+                <datalist id="activitySuggestions">
+                    <option value="Làm đất & Xuống giống" />
+                    <option value="Bón phân hữu cơ vi sinh" />
+                    <option value="Tưới tiêu & Châm dinh dưỡng" />
+                    <option value="Tỉa cành & Bao trái sinh học" />
+                    <option value="Phòng trừ dịch hại sinh học" />
+                    <option value="Kiểm tra chất lượng trước thu hoạch" />
+                </datalist>
+            </div>
+            <div class="form-group">
+                <label>Thời gian thực hiện *</label>
+                <input type="datetime-local" id="cultActivityDate" name="activityDate" class="form-control" value="@DateTime.Now.ToString("yyyy-MM-ddTHH:mm")" required />
+            </div>
+            <div class="form-group">
+                <label>Vật tư sử dụng *</label>
+                <input type="text" id="cultMaterials" name="materialsUsed" class="form-control" placeholder="Tên phân bón, giống, chế phẩm..." required />
+            </div>
+        </div>
+        <div class="form-grid">
+            <div class="form-group">
+                <label>Mô tả chi tiết công việc</label>
+                <textarea id="cultDesc" name="description" rows="2" class="form-control"></textarea>
+            </div>
+            <div class="form-group">
+                <label>Ghi chú kỹ thuật</label>
+                <textarea id="cultNotes" name="notes" rows="2" class="form-control"></textarea>
+            </div>
+        </div>
+        <div style="text-align:right;">
+            <button type="submit" class="btn btn-primary">Lưu nhật ký</button>
+        </div>
+    </form>
+</div>
+
+<div class="card-surface">
+    <div class="table-toolbar">
+        <form method="get" asp-action="Cultivation" style="display:flex;gap:8px;">
+            <select name="batchId" class="form-control" onchange="this.form.submit()">
+                <option value="">Tất cả các lô hàng (@Model.Count)</option>
+                @foreach (var b in batches)
+                {
+                    <option value="@b.BatchId" selected="@(selectedBatchId == b.BatchId)">@b.BatchCode - @b.Product?.ProductName</option>
+                }
+            </select>
+        </form>
+        <input type="text" class="table-search-input" placeholder="Lọc theo công việc, vật tư, người thực hiện..." oninput="filterDataTable(this)" />
+    </div>
+
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Thời gian</th>
+                    <th>Lô hàng</th>
+                    <th>Công việc thực hiện</th>
+                    <th>Vật tư liên quan</th>
+                    <th>Chi tiết</th>
+                    <th>Người ghi</th>
+                    <th style="text-align:right;">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td><strong>@item.ActivityDate.ToString("dd/MM/yyyy HH:mm")</strong></td>
+                        <td>
+                            <div><strong>@item.Batch?.BatchCode</strong></div>
+                            <small style="color:#64748b;">@item.Batch?.Product?.ProductName</small>
+                        </td>
+                        <td><strong>@item.ActivityType</strong></td>
+                        <td>@item.MaterialsUsed</td>
+                        <td style="max-width:270px;font-size:0.83rem;">@item.Description</td>
+                        <td>@item.Performer?.FullName</td>
+                        <td style="text-align:right;white-space:nowrap;">
+                            <button type="button" class="btn btn-outline btn-sm"
+                                    onclick='editCult(@item.CultivationRecordId, @item.BatchId, @Html.Raw(System.Text.Json.JsonSerializer.Serialize(item.ActivityType)), "@item.ActivityDate.ToString("yyyy-MM-ddTHH:mm")", @Html.Raw(System.Text.Json.JsonSerializer.Serialize(item.MaterialsUsed)), @Html.Raw(System.Text.Json.JsonSerializer.Serialize(item.Description ?? "")), @Html.Raw(System.Text.Json.JsonSerializer.Serialize(item.Notes ?? "")))'>
+                                Sửa
+                            </button>
+                            <form asp-action="DeleteCultivation" method="post" style="display:inline;margin:0;" onsubmit="return confirm('Xóa bản ghi nhật ký này?');">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@item.CultivationRecordId" />
+                                <button type="submit" class="btn btn-danger btn-sm">Xóa</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    function editCult(id, batchId, act, dt, mat, desc, notes) {
+        document.getElementById('diaryFormTitle').textContent = 'Cập nhật nhật ký #' + id;
+        document.getElementById('cultivationRecordId').value = id;
+        document.getElementById('cultBatchId').value = batchId;
+        document.getElementById('cultActivityType').value = act;
+        document.getElementById('cultActivityDate').value = dt;
+        document.getElementById('cultMaterials').value = mat;
+        document.getElementById('cultDesc').value = desc;
+        document.getElementById('cultNotes').value = notes;
+        toggleFormDrawer('cultDrawer', true);
+    }
+    function resetCultForm() {
+        document.getElementById('diaryFormTitle').textContent = 'Thêm bản ghi nhật ký canh tác';
+        document.getElementById('cultivationRecordId').value = 0;
+        document.getElementById('cultActivityType').value = '';
+        document.getElementById('cultMaterials').value = '';
+        document.getElementById('cultDesc').value = '';
+        document.getElementById('cultNotes').value = '';
+    }
+</script>
+}

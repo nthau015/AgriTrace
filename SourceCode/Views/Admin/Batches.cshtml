@@ -1,0 +1,153 @@
+@model List<Batch>
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Quản lý lô hàng";
+    var products = ViewBag.Products as List<Product> ?? new();
+    var orgs = (ViewBag.Organizations as List<Organization> ?? new()).Where(o => o.OrganizationType == "Cơ sở sản xuất").ToList();
+    string? statusFilter = ViewBag.StatusFilter as string;
+    string[] statuses = { "Đang canh tác", "Đã thu hoạch", "Đã đóng gói", "Đạt kiểm định", "Đang phân phối", "Cảnh báo sự cố", "Đang thu hồi", "Đã thu hồi" };
+}
+
+<div class="admin-page-header">
+    <div>
+        <h1>Quản lý lô hàng</h1>
+        <p>Theo dõi vòng đời lô sản xuất, ghi nhật ký điện tử, vận chuyển và kích hoạt tem QR.</p>
+    </div>
+    <button type="button" class="btn btn-primary" onclick="toggleFormDrawer('batchDrawer')">+ Thêm mới lô hàng</button>
+</div>
+
+<div id="batchDrawer" class="card-surface collapsible-drawer">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+        <h3 style="margin:0;font-size:1.05rem;">Khởi tạo lô sản xuất mới</h3>
+        <button type="button" class="btn btn-outline btn-sm" onclick="toggleFormDrawer('batchDrawer', false)">Đóng ✕</button>
+    </div>
+    <form asp-action="SaveBatch" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="batchId" value="0" />
+        <div class="form-grid">
+            <div class="form-group">
+                <label>Mã lô (Để trống hệ thống tự sinh)</label>
+                <input type="text" name="batchCode" class="form-control" placeholder="VD: LOT-XOAI-261109" />
+            </div>
+            <div class="form-group">
+                <label>Sản phẩm *</label>
+                <select name="productId" class="form-control" required>
+                    @foreach (var p in products.Where(x => x.IsActive))
+                    {
+                        <option value="@p.ProductId">@p.ProductName (@p.Unit)</option>
+                    }
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Đơn vị sản xuất *</label>
+                <select name="producerId" class="form-control" required>
+                    @foreach (var o in orgs)
+                    {
+                        <option value="@o.OrganizationId">@o.OrganizationName</option>
+                    }
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Ngày bắt đầu vụ *</label>
+                <input type="date" name="productionDate" class="form-control" value="@DateTime.Now.ToString("yyyy-MM-dd")" required />
+            </div>
+            <div class="form-group">
+                <label>Ngày dự kiến thu hoạch</label>
+                <input type="date" name="expectedHarvestDate" class="form-control" value="@DateTime.Now.AddDays(60).ToString("yyyy-MM-dd")" />
+            </div>
+            <div class="form-group">
+                <label>Sản lượng dự kiến *</label>
+                <input type="number" step="0.01" name="initialQuantity" class="form-control" value="1500" required />
+            </div>
+            <div class="form-group">
+                <label>Đơn vị tính</label>
+                <input type="text" name="unit" class="form-control" value="Kg" />
+            </div>
+            <div class="form-group">
+                <label>Tách từ lô gốc (Nếu có)</label>
+                <select name="parentBatchId" class="form-control">
+                    <option value="">-- Lô độc lập --</option>
+                    @foreach (var b in Model)
+                    {
+                        <option value="@b.BatchId">@b.BatchCode - @b.Product?.ProductName</option>
+                    }
+                </select>
+            </div>
+        </div>
+        <div class="form-group">
+            <label>Vùng sản xuất / Mã số vùng trồng *</label>
+            <input type="text" name="originDescription" class="form-control" placeholder="VD: Phân khu nhà màng B2 • Mã vùng trồng VN-LD-0192" required />
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+            <label style="display:flex;align-items:center;gap:8px;font-size:0.88rem;font-weight:600;">
+                <input type="checkbox" name="issueQrImmediately" value="true" checked />
+                Kích hoạt ngay mã tem QR định danh cho lô này
+            </label>
+            <button type="submit" class="btn btn-primary">Lưu lô hàng</button>
+        </div>
+    </form>
+</div>
+
+<div class="card-surface">
+    <div class="table-toolbar">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <a asp-action="Batches" class="btn @(string.IsNullOrEmpty(statusFilter) ? "btn-primary" : "btn-outline") btn-sm">Tất cả (@Model.Count)</a>
+            @foreach (var st in statuses)
+            {
+                <a asp-action="Batches" asp-route-statusFilter="@st" class="btn @(statusFilter == st ? "btn-primary" : "btn-outline") btn-sm">@st</a>
+            }
+        </div>
+        <input type="text" class="table-search-input" placeholder="Tìm mã lô, tên sản phẩm, đơn vị..." oninput="filterDataTable(this)" />
+    </div>
+
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Mã lô</th>
+                    <th>Sản phẩm</th>
+                    <th>Đơn vị sản xuất</th>
+                    <th>Thu hoạch</th>
+                    <th>Sản lượng</th>
+                    <th>Mã tem QR</th>
+                    <th>Trạng thái</th>
+                    <th style="text-align:right;">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var b in Model)
+                {
+                    var qr = b.BatchQRCodes.FirstOrDefault(q => q.IsActive);
+                    <tr>
+                        <td><strong>@b.BatchCode</strong></td>
+                        <td>@b.Product?.ProductName</td>
+                        <td>@b.Producer?.OrganizationName</td>
+                        <td>@(b.HarvestDate?.ToString("dd/MM/yyyy") ?? "Chưa thu hoạch")</td>
+                        <td>@b.InitialQuantity.ToString("N0") @b.Unit</td>
+                        <td>
+                            @if (qr != null)
+                            {
+                                <code>@qr.QRToken</code>
+                            }
+                            else
+                            {
+                                <span style="color:#94a3b8;">Chưa cấp</span>
+                            }
+                        </td>
+                        <td>
+                            <span class="badge-status @(b.Status == "Đang thu hồi" || b.Status == "Cảnh báo sự cố" ? "st-danger" : "st-good")">@b.Status</span>
+                        </td>
+                        <td style="text-align:right;white-space:nowrap;">
+                            <a asp-action="BatchDetails" asp-route-id="@b.BatchId" class="btn btn-primary btn-sm">Theo dõi</a>
+                            <a asp-action="Cultivation" asp-route-batchId="@b.BatchId" class="btn btn-outline btn-sm">Viết nhật ký</a>
+                            @if (qr != null)
+                            {
+                                <a asp-action="PrintStamp" asp-route-id="@qr.QRCodeId" class="btn btn-outline btn-sm">Tải QR</a>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

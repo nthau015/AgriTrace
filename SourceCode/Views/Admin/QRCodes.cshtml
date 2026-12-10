@@ -1,0 +1,94 @@
+@model List<BatchQRCode>
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Quản lý lô tem QR";
+    var batches = ViewBag.Batches as List<Batch> ?? new();
+}
+
+<div class="admin-page-header">
+    <div>
+        <h1>Quản lý lô tem QR & Chống giả</h1>
+        <p>Kích hoạt lô tem định danh, xuất file in tem và khóa tem từ xa khi phát hiện sao chép trái phép.</p>
+    </div>
+    <button type="button" class="btn btn-primary" onclick="toggleFormDrawer('qrDrawer')">+ Kích hoạt mã tem mới</button>
+</div>
+
+<div id="qrDrawer" class="card-surface collapsible-drawer">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <h3 style="margin:0;font-size:1.02rem;">Cấp phát & Kích hoạt mã tem QR mới</h3>
+        <button type="button" class="btn btn-outline btn-sm" onclick="toggleFormDrawer('qrDrawer', false)">Đóng ✕</button>
+    </div>
+    <form asp-action="GenerateQRCode" method="post" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;align-items:end;">
+        @Html.AntiForgeryToken()
+        <div class="form-group" style="margin:0;">
+            <label>Chọn lô hàng *</label>
+            <select name="batchId" class="form-control" required>
+                @foreach (var b in batches)
+                {
+                    <option value="@b.BatchId">@b.BatchCode — @b.Product?.ProductName (@b.Status)</option>
+                }
+            </select>
+        </div>
+        <div class="form-group" style="margin:0;">
+            <label>Mã định danh tem (Để trống tự động sinh)</label>
+            <input type="text" name="customToken" class="form-control" placeholder="VD: VN-AT-893999" />
+        </div>
+        <button type="submit" class="btn btn-primary">Kích hoạt lô tem</button>
+    </form>
+</div>
+
+<div class="card-surface">
+    <div class="table-toolbar">
+        <span style="font-weight:700;font-size:0.92rem;">Danh sách mã tem (@Model.Count)</span>
+        <input type="text" class="table-search-input" placeholder="Tìm theo mã tem, mã lô, sản phẩm..." oninput="filterDataTable(this)" />
+    </div>
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Mã QR</th>
+                    <th>Mã định danh</th>
+                    <th>Lô hàng & Sản phẩm</th>
+                    <th>Ngày kích hoạt</th>
+                    <th>Lượt quét</th>
+                    <th>Trạng thái</th>
+                    <th style="text-align:right;">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var q in Model)
+                {
+                    string url = $"{Context.Request.Scheme}://{Context.Request.Host}/Trace/Batch/{q.QRToken}";
+                    <tr>
+                        <td>
+                            <img src="@Url.Action("QrSvg", "Trace", new { text = url })" alt="@q.QRToken" style="width:48px;height:48px;border:1px solid #e5e7eb;border-radius:6px;padding:2px;background:#fff;" />
+                        </td>
+                        <td><code><strong>@q.QRToken</strong></code></td>
+                        <td>
+                            <div><strong>@q.Batch?.BatchCode</strong></div>
+                            <small style="color:#64748b;">@q.Batch?.Product?.ProductName</small>
+                        </td>
+                        <td>@q.CreatedAt.ToString("dd/MM/yyyy HH:mm")</td>
+                        <td><strong>@q.ScanCount</strong></td>
+                        <td>
+                            <span class="badge-status @(q.IsActive ? "st-good" : "st-danger")">
+                                @(q.IsActive ? "Đã kích hoạt" : "Đã khóa")
+                            </span>
+                        </td>
+                        <td style="text-align:right;white-space:nowrap;">
+                            <a asp-action="PrintStamp" asp-route-id="@q.QRCodeId" class="btn btn-primary btn-sm">Tải & In tem</a>
+                            <a asp-controller="Trace" asp-action="Batch" asp-route-id="@q.QRToken" target="_blank" class="btn btn-outline btn-sm">Kiểm tra</a>
+                            <form asp-action="ToggleQRCode" method="post" style="display:inline;margin:0;">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@q.QRCodeId" />
+                                <button type="submit" class="btn @(q.IsActive ? "btn-warning" : "btn-outline") btn-sm">
+                                    @(q.IsActive ? "Khóa tem" : "Kích hoạt")
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

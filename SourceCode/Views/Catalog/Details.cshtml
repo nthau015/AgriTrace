@@ -1,0 +1,85 @@
+@model Product
+@{
+    ViewData["Title"] = Model.ProductName;
+}
+
+<div class="container-app" style="padding-top:22px;">
+    <div class="breadcrumb-bar">
+        <a asp-controller="Home" asp-action="Index">Trang chủ</a>
+        <span>›</span>
+        <a asp-action="Index">Sản phẩm</a>
+        <span>›</span>
+        <span>@Model.ProductName</span>
+    </div>
+
+    <div class="card-surface" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:26px;align-items:center;margin-bottom:22px;">
+        <div style="background:var(--mint-bg);border-radius:14px;padding:24px;text-align:center;">
+            <img src="@(Model.ImageUrl ?? "/images/products/buoi-da-xanh.svg")" alt="@Model.ProductName" style="max-height:200px;max-width:100%;" />
+        </div>
+        <div>
+            <div style="display:flex;gap:8px;margin-bottom:8px;">
+                <span class="badge-status st-good">@(Model.CertificationStandard ?? "VietGAP")</span>
+                <span class="badge-status st-info">@Model.Category?.CategoryName</span>
+            </div>
+            <h1 style="margin:0 0 8px;font-size:1.55rem;">@Model.ProductName</h1>
+            <div class="price-tag" style="font-size:1.3rem;margin-bottom:10px;">
+                @Model.ReferencePrice.ToString("N0") đ <small style="color:#64748b;font-weight:500;">/ @Model.Unit</small>
+            </div>
+            <p style="color:#334155;margin:0 0 14px;">@Model.Description</p>
+            <div style="background:var(--slate-50);border:1px solid var(--slate-200);padding:11px 14px;border-radius:10px;font-size:0.86rem;">
+                <strong>Hướng dẫn bảo quản:</strong> @(Model.StorageGuide ?? "Bảo quản nơi khô thoáng, mát mẻ.")
+            </div>
+        </div>
+    </div>
+
+    <div class="card-surface">
+        <h2 style="margin-top:0;font-size:1.18rem;">Các lô sản xuất đã kích hoạt định danh</h2>
+        @if (!Model.Batches.Any())
+        {
+            <p style="color:#64748b;">Chưa có lô sản xuất nào được công bố cho sản phẩm này.</p>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Mã lô</th>
+                            <th>Đơn vị sản xuất</th>
+                            <th>Ngày thu hoạch</th>
+                            <th>Sản lượng</th>
+                            <th>Kiểm định</th>
+                            <th>Trạng thái</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var b in Model.Batches)
+                        {
+                            var qr = b.BatchQRCodes.FirstOrDefault(q => q.IsActive);
+                            bool passed = b.QualityInspections.Any(i => i.Result == "Đạt");
+                            string badgeCls = b.Status == "Đang thu hồi" || b.Status == "Cảnh báo sự cố"
+                                ? "st-danger"
+                                : (b.Status == "Đang phân phối" || b.Status == "Đạt kiểm định" ? "st-good" : "st-info");
+                            <tr>
+                                <td><strong>@b.BatchCode</strong></td>
+                                <td>@b.Producer?.OrganizationName</td>
+                                <td>@(b.HarvestDate?.ToString("dd/MM/yyyy") ?? "Đang canh tác")</td>
+                                <td>@b.InitialQuantity.ToString("N0") @b.Unit</td>
+                                <td>@(passed ? "✓ Đạt chuẩn" : "Đang cập nhật")</td>
+                                <td>
+                                    <span class="badge-status @badgeCls">@b.Status</span>
+                                </td>
+                                <td style="text-align:right;">
+                                    <a asp-controller="Trace" asp-action="Batch" asp-route-id="@(qr?.QRToken ?? b.BatchCode)" class="btn btn-primary btn-sm">
+                                        Xem hồ sơ →
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>

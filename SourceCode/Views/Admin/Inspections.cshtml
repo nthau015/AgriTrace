@@ -1,0 +1,117 @@
+@model List<QualityInspection>
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Chứng nhận kiểm định";
+    var batches = ViewBag.Batches as List<Batch> ?? new();
+    var inspectorOrgs = (ViewBag.Organizations as List<Organization> ?? new())
+        .OrderByDescending(o => o.OrganizationType == "Đơn vị kiểm định")
+        .ToList();
+}
+
+<div class="admin-page-header">
+    <div>
+        <h1>Chứng nhận & Kiểm định chất lượng</h1>
+        <p>Quản lý kết quả phân tích an toàn thực phẩm, VietGAP/GlobalGAP và tự động kích hoạt cảnh báo khi không đạt.</p>
+    </div>
+    <button type="button" class="btn btn-primary" onclick="toggleFormDrawer('inspDrawer')">+ Thêm biên bản kiểm định</button>
+</div>
+
+<div id="inspDrawer" class="card-surface collapsible-drawer">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <h3 style="margin:0;font-size:1.02rem;">Lập biên bản kiểm định mới</h3>
+        <button type="button" class="btn btn-outline btn-sm" onclick="toggleFormDrawer('inspDrawer', false)">Đóng ✕</button>
+    </div>
+    <form asp-action="SaveInspection" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="inspectionId" value="0" />
+        <div class="form-grid">
+            <div class="form-group">
+                <label>Lô hàng kiểm định *</label>
+                <select name="batchId" class="form-control" required>
+                    @foreach (var b in batches)
+                    {
+                        <option value="@b.BatchId">@b.BatchCode — @b.Product?.ProductName (@b.Status)</option>
+                    }
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Tổ chức chứng nhận / Kiểm định *</label>
+                <select name="inspectorOrganizationId" class="form-control" required>
+                    @foreach (var o in inspectorOrgs)
+                    {
+                        <option value="@o.OrganizationId">@o.OrganizationName</option>
+                    }
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Hạng mục kiểm nghiệm *</label>
+                <input type="text" name="inspectionType" class="form-control" placeholder="VD: Phân tích dư lượng BVTV & Vi sinh" required />
+            </div>
+            <div class="form-group">
+                <label>Kết luận *</label>
+                <select name="result" class="form-control">
+                    <option value="Đạt">Đạt tiêu chuẩn</option>
+                    <option value="Không đạt">Không đạt</option>
+                    <option value="Chờ bổ sung">Chờ lấy mẫu bổ sung</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Ngày cấp</label>
+                <input type="date" name="inspectionDate" class="form-control" value="@DateTime.Now.ToString("yyyy-MM-dd")" required />
+            </div>
+            <div class="form-group">
+                <label>Số hiệu chứng thư</label>
+                <input type="text" name="attachmentUrl" class="form-control" placeholder="VD: VC-CERT-2026-0950.pdf" />
+            </div>
+        </div>
+        <div class="form-group">
+            <label>Chi tiết chỉ tiêu phân tích *</label>
+            <textarea name="details" rows="2" class="form-control" required></textarea>
+        </div>
+        <div style="text-align:right;">
+            <button type="submit" class="btn btn-primary">Lưu chứng nhận</button>
+        </div>
+    </form>
+</div>
+
+<div class="card-surface">
+    <div class="table-toolbar">
+        <span style="font-weight:700;font-size:0.92rem;">Danh sách chứng thư kiểm định (@Model.Count)</span>
+        <input type="text" class="table-search-input" placeholder="Tìm theo mã lô, hạng mục, đơn vị kiểm định..." oninput="filterDataTable(this)" />
+    </div>
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Ngày cấp</th>
+                    <th>Lô hàng</th>
+                    <th>Hạng mục kiểm nghiệm</th>
+                    <th>Đơn vị chứng nhận</th>
+                    <th>Kết quả</th>
+                    <th>Chi tiết phân tích</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var i in Model)
+                {
+                    <tr>
+                        <td>@i.InspectionDate.ToString("dd/MM/yyyy")</td>
+                        <td><strong>@i.Batch?.BatchCode</strong><br /><small style="color:#64748b;">@i.Batch?.Product?.ProductName</small></td>
+                        <td>
+                            <strong>@i.InspectionType</strong>
+                            @if (!string.IsNullOrEmpty(i.AttachmentUrl))
+                            {
+                                <div><small style="color:#008f3f;">📄 @i.AttachmentUrl</small></div>
+                            }
+                        </td>
+                        <td>@i.InspectorOrganization?.OrganizationName<br /><small style="color:#64748b;">@i.InspectorUser?.FullName</small></td>
+                        <td>
+                            <span class="badge-status @(i.Result == "Đạt" ? "st-good" : (i.Result == "Không đạt" ? "st-danger" : "st-warn"))">@i.Result</span>
+                        </td>
+                        <td style="max-width:300px;font-size:0.83rem;">@i.Details</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

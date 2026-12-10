@@ -1,0 +1,138 @@
+@model List<PackagingRecord>
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Sơ chế & Đóng gói";
+    var batches = ViewBag.Batches as List<Batch> ?? new();
+    int? selectedBatchId = ViewBag.SelectedBatchId as int?;
+}
+
+<div class="admin-page-header">
+    <div>
+        <h1>Sơ chế & Đóng gói theo lô</h1>
+        <p>Quản lý quy cách đóng gói thành phẩm tại nhà xưởng và kích hoạt tem QR cho lô hàng.</p>
+    </div>
+    <button type="button" class="btn btn-primary" onclick="resetPkg(); toggleFormDrawer('pkgDrawer', true);">+ Thêm hồ sơ đóng gói</button>
+</div>
+
+<div id="pkgDrawer" class="card-surface collapsible-drawer">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <h3 id="pkgFormTitle" style="margin:0;font-size:1.02rem;">Thêm hồ sơ đóng gói</h3>
+        <button type="button" class="btn btn-outline btn-sm" onclick="toggleFormDrawer('pkgDrawer', false)">Đóng ✕</button>
+    </div>
+    <form asp-action="SavePackaging" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" id="packagingRecordId" name="packagingRecordId" value="0" />
+        <div class="form-grid">
+            <div class="form-group">
+                <label>Lô hàng *</label>
+                <select id="pkgBatchId" name="batchId" class="form-control" required>
+                    @foreach (var b in batches)
+                    {
+                        <option value="@b.BatchId" selected="@(selectedBatchId == b.BatchId)">@b.BatchCode — @b.Product?.ProductName (@b.Status)</option>
+                    }
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Thời gian đóng gói *</label>
+                <input type="datetime-local" id="pkgDate" name="packagingDate" class="form-control" value="@DateTime.Now.ToString("yyyy-MM-ddTHH:mm")" required />
+            </div>
+            <div class="form-group">
+                <label>Quy cách & Loại bao bì *</label>
+                <input type="text" id="pkgType" name="packageType" class="form-control" placeholder="VD: Thùng Carton 5 lớp (10Kg/thùng)" required />
+            </div>
+            <div class="form-group">
+                <label>Tổng khối lượng đóng gói *</label>
+                <input type="number" id="pkgQty" name="quantity" class="form-control" value="1000" required />
+            </div>
+            <div class="form-group">
+                <label>Số kiện / thùng thành phẩm *</label>
+                <input type="number" id="pkgCount" name="packageCount" class="form-control" value="100" required />
+            </div>
+            <div class="form-group">
+                <label>Ghi chú nhà xưởng</label>
+                <input type="text" id="pkgNotes" name="notes" class="form-control" placeholder="Quy trình khử khuẩn, bảo quản lạnh..." />
+            </div>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+            <label style="display:flex;align-items:center;gap:8px;font-weight:600;font-size:0.88rem;">
+                <input type="checkbox" name="autoGenerateQr" value="true" checked />
+                Tự động kích hoạt mã tem QR nếu lô chưa có tem
+            </label>
+            <button type="submit" class="btn btn-primary">Lưu hồ sơ đóng gói</button>
+        </div>
+    </form>
+</div>
+
+<div class="card-surface">
+    <div class="table-toolbar">
+        <span style="font-weight:700;font-size:0.92rem;">Danh sách hồ sơ đóng gói (@Model.Count)</span>
+        <input type="text" class="table-search-input" placeholder="Tìm theo mã lô, bao bì, người thực hiện..." oninput="filterDataTable(this)" />
+    </div>
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Ngày đóng gói</th>
+                    <th>Lô hàng</th>
+                    <th>Quy cách bao bì</th>
+                    <th>Khối lượng / Số kiện</th>
+                    <th>Phụ trách</th>
+                    <th>Mã tem</th>
+                    <th style="text-align:right;">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var p in Model)
+                {
+                    var qr = p.Batch?.BatchQRCodes.FirstOrDefault(q => q.IsActive);
+                    <tr>
+                        <td><strong>@p.PackagingDate.ToString("dd/MM/yyyy HH:mm")</strong></td>
+                        <td><strong>@p.Batch?.BatchCode</strong><br /><small style="color:#64748b;">@p.Batch?.Product?.ProductName</small></td>
+                        <td>@p.PackageType<br /><small style="color:#64748b;">@p.Notes</small></td>
+                        <td>@p.Quantity.ToString("N0") • <span class="badge-status st-good">@p.PackageCount kiện</span></td>
+                        <td>@p.Performer?.FullName</td>
+                        <td>
+                            @if (qr != null)
+                            {
+                                <a asp-action="PrintStamp" asp-route-id="@qr.QRCodeId" class="btn btn-outline btn-sm">🖨️ @qr.QRToken</a>
+                            }
+                        </td>
+                        <td style="text-align:right;white-space:nowrap;">
+                            <button type="button" class="btn btn-outline btn-sm"
+                                    onclick='editPkg(@p.PackagingRecordId, @p.BatchId, "@p.PackagingDate.ToString("yyyy-MM-ddTHH:mm")", @Html.Raw(System.Text.Json.JsonSerializer.Serialize(p.PackageType)), @p.Quantity, @p.PackageCount, @Html.Raw(System.Text.Json.JsonSerializer.Serialize(p.Notes ?? "")))'>
+                                Sửa
+                            </button>
+                            <form asp-action="DeletePackaging" method="post" style="display:inline;margin:0;" onsubmit="return confirm('Xóa hồ sơ đóng gói này?');">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@p.PackagingRecordId" />
+                                <button type="submit" class="btn btn-danger btn-sm">Xóa</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    function editPkg(id, bId, dt, pType, qty, cnt, notes) {
+        document.getElementById('pkgFormTitle').textContent = 'Cập nhật hồ sơ đóng gói #' + id;
+        document.getElementById('packagingRecordId').value = id;
+        document.getElementById('pkgBatchId').value = bId;
+        document.getElementById('pkgDate').value = dt;
+        document.getElementById('pkgType').value = pType;
+        document.getElementById('pkgQty').value = qty;
+        document.getElementById('pkgCount').value = cnt;
+        document.getElementById('pkgNotes').value = notes;
+        toggleFormDrawer('pkgDrawer', true);
+    }
+    function resetPkg() {
+        document.getElementById('pkgFormTitle').textContent = 'Thêm hồ sơ đóng gói';
+        document.getElementById('packagingRecordId').value = 0;
+        document.getElementById('pkgType').value = '';
+        document.getElementById('pkgNotes').value = '';
+    }
+</script>
+}

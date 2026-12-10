@@ -1,0 +1,304 @@
+@model TraceProfileViewModel
+@{
+    var b = Model.Batch;
+    ViewData["Title"] = $"{b.Product?.ProductName} - Lô {b.BatchCode}";
+}
+
+<div class="container-app" style="padding-top:20px;">
+    <div class="breadcrumb-bar no-print">
+        <a asp-controller="Home" asp-action="Index">Trang chủ</a>
+        <span>›</span>
+        <a asp-controller="Catalog" asp-action="Index">@b.Product?.Category?.CategoryName</a>
+        <span>›</span>
+        <span>Lô @b.BatchCode</span>
+    </div>
+
+    @if (Model.IsRecalled)
+    {
+        <div class="trace-recall-banner">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;">
+                <div style="flex:1;min-width:260px;">
+                    <span class="badge-status" style="background:#fff;color:#991b1b;margin-bottom:8px;">🚨 CẢNH BÁO AN TOÀN THỰC PHẨM • ĐANG THU HỒI</span>
+                    <h2 style="margin:0 0 6px;font-size:1.35rem;">Lô sản phẩm @b.BatchCode đang trong diện thu hồi</h2>
+                    <p style="margin:0 0 6px;font-size:0.9rem;"><strong>Nguyên nhân:</strong> @(Model.ActiveRecall?.Reason ?? "Phát hiện sai lệch chỉ tiêu chất lượng trong lưu thông.")</p>
+                    <div style="font-size:0.84rem;opacity:0.95;">Khuyến nghị: Ngừng sử dụng sản phẩm thuộc lô <strong>@b.BatchCode</strong> và liên hệ hotline <strong>@b.Producer?.PhoneNumber</strong> để được hỗ trợ thu hồi, hoàn trả.</div>
+                </div>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="verified-shield-banner">
+            <div style="display:flex;align-items:center;gap:14px;flex:1;min-width:260px;">
+                <div style="width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,0.22);display:grid;place-items:center;font-size:1.4rem;flex-shrink:0;">🛡️</div>
+                <div>
+                    <div style="font-weight:800;font-size:1.05rem;">Thông tin nguồn gốc sản phẩm đã được xác thực</div>
+                    <div style="font-size:0.85rem;opacity:0.93;">Dữ liệu lô hàng được kê khai bởi đơn vị sản xuất sở hữu và đối chiếu chứng thư kiểm định chất lượng.</div>
+                </div>
+            </div>
+            <span class="shield-badge-white">✓ Verified</span>
+        </div>
+    }
+
+    <div class="gs1-bar no-print">
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+            <span style="font-weight:800;color:#063f2c;background:#e6f7ed;padding:3px 10px;border-radius:6px;">GS1 • TCVN 12850</span>
+            <span>Mã định danh đúng chuẩn truy xuất • <strong>@(Model.ActiveQRCode?.ScanCount ?? 1)</strong> lượt quét xác thực</span>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-outline btn-sm" onclick="copyTraceUrl('@Model.PublicTraceUrl')">🔗 Chia sẻ</button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="downloadQrSvg('batchQrBox', '@b.BatchCode')">⬇️ Tải QR</button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="window.print()">🖨️ In hồ sơ</button>
+        </div>
+    </div>
+
+    <div class="passport-grid">
+        <div class="card-surface" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:20px;align-items:center;">
+            <div style="background:var(--mint-bg);border-radius:14px;padding:18px;text-align:center;">
+                <img src="@(b.Product?.ImageUrl ?? "/images/products/buoi-da-xanh.svg")" alt="@b.Product?.ProductName" style="max-height:160px;max-width:100%;" />
+            </div>
+            <div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
+                    <span class="badge-status st-good">@(b.Product?.CertificationStandard ?? "VietGAP")</span>
+                    <span class="badge-status @(Model.IsRecalled ? "st-danger" : "st-info")">@b.Status</span>
+                </div>
+                <h1 style="margin:0 0 6px;font-size:1.4rem;line-height:1.25;">@b.Product?.ProductName</h1>
+                <div class="price-tag" style="font-size:1.25rem;margin-bottom:10px;">
+                    @((b.Product?.ReferencePrice ?? 0).ToString("N0")) đ <small style="font-weight:500;color:#64748b;font-size:0.84rem;">/ @b.Unit</small>
+                </div>
+
+                <div class="meta-row-list">
+                    <div class="meta-row"><span style="color:#64748b;">Mã lô sản xuất</span><strong>@b.BatchCode</strong></div>
+                    <div class="meta-row"><span style="color:#64748b;">Mã tem định danh</span><code>@(Model.ActiveQRCode?.QRToken ?? b.BatchCode)</code></div>
+                    <div class="meta-row"><span style="color:#64748b;">Ngày thu hoạch</span><strong>@(b.HarvestDate?.ToString("dd/MM/yyyy") ?? "Đang canh tác")</strong></div>
+                    <div class="meta-row"><span style="color:#64748b;">Sản lượng lô</span><strong>@b.InitialQuantity.ToString("N0") @b.Unit</strong></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card-surface" style="display:flex;flex-direction:column;justify-content:space-between;">
+            <div>
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:12px;">
+                    <div>
+                        <div style="font-size:0.75rem;text-transform:uppercase;color:#64748b;font-weight:700;">Đơn vị sản xuất sở hữu</div>
+                        <h3 style="margin:3px 0 0;font-size:1.05rem;">@b.Producer?.OrganizationName <span style="color:#00b14f;">✓</span></h3>
+                    </div>
+                    <div id="batchQrBox" style="width:76px;height:76px;flex-shrink:0;border:1px solid #e5e7eb;border-radius:8px;padding:3px;">
+                        @Html.Raw(Model.QrSvgMarkup)
+                    </div>
+                </div>
+
+                <div class="meta-row-list" style="font-size:0.84rem;">
+                    <div class="meta-row"><span style="color:#64748b;">📍 Địa chỉ</span><span style="text-align:right;">@b.Producer?.Address</span></div>
+                    <div class="meta-row"><span style="color:#64748b;">📞 Hotline</span><strong>@b.Producer?.PhoneNumber</strong></div>
+                    <div class="meta-row"><span style="color:#64748b;">✉️ Email</span><span>@b.Producer?.Email</span></div>
+                </div>
+            </div>
+            <div class="no-print" style="margin-top:14px;padding-top:12px;border-top:1px solid #f1f5f9;">
+                <a asp-controller="Partners" asp-action="Profile" asp-route-id="@b.ProducerId" class="btn btn-outline btn-sm" style="width:100%;">Xem trang đơn vị sở hữu →</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="trace-tabs no-print">
+        <button type="button" class="trace-tab-btn active" onclick="switchTraceTab('tab-origin', this)">Nguồn gốc & Sản phẩm</button>
+        <button type="button" class="trace-tab-btn" onclick="switchTraceTab('tab-diary', this)">Nhật ký sản xuất (@(b.CultivationRecords.Count + b.HarvestRecords.Count + b.PackagingRecords.Count))</button>
+        <button type="button" class="trace-tab-btn" onclick="switchTraceTab('tab-certs', this)">Chứng nhận chất lượng (@b.QualityInspections.Count)</button>
+        <button type="button" class="trace-tab-btn" onclick="switchTraceTab('tab-journey', this)">Nhật ký vận chuyển (@b.BatchTransfers.Count)</button>
+    </div>
+
+    <!-- TAB 1: NGUỒN GỐC, VÙNG TRỒNG & MÔ TẢ SẢN PHẨM -->
+    <div id="tab-origin" class="tab-pane active">
+        <h2 class="print-section-title">1. Nguồn gốc vùng trồng & Thông tin sản phẩm</h2>
+        <div class="card-surface" style="margin-bottom:18px;">
+            <h3 style="margin-top:0;font-size:1.08rem;">Thông tin vùng trồng & Bảo quản</h3>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px;">
+                <div style="background:var(--slate-50);padding:14px;border-radius:12px;border:1px solid var(--slate-200);">
+                    <div style="font-size:0.78rem;font-weight:700;color:#64748b;margin-bottom:4px;">MÃ VÙNG TRỒNG / NHÀ XƯỞNG</div>
+                    <div style="font-weight:600;">@(b.OriginDescription ?? b.Producer?.Address)</div>
+                </div>
+                <div style="background:var(--slate-50);padding:14px;border-radius:12px;border:1px solid var(--slate-200);">
+                    <div style="font-size:0.78rem;font-weight:700;color:#64748b;margin-bottom:4px;">HƯỚNG DẪN BẢO QUẢN & SỬ DỤNG</div>
+                    <div>@(b.Product?.StorageGuide ?? "Bảo quản nơi khô thoáng, sử dụng trong thời hạn khuyến nghị trên bao bì.")</div>
+                </div>
+            </div>
+            <div style="margin-top:16px;">
+                <div style="font-size:0.78rem;font-weight:700;color:#64748b;margin-bottom:4px;">MÔ TẢ SẢN PHẨM</div>
+                <p style="margin:0;color:#334155;">@b.Product?.Description</p>
+            </div>
+        </div>
+
+        @if (Model.ProducerOtherProducts.Any())
+        {
+            <div class="card-surface no-print">
+                <h3 style="margin-top:0;font-size:1.05rem;">Sản phẩm cùng đơn vị sở hữu</h3>
+                <div class="product-grid">
+                    @foreach (var op in Model.ProducerOtherProducts)
+                    {
+                        <div style="border:1px solid var(--slate-200);border-radius:12px;padding:12px;display:flex;align-items:center;gap:12px;">
+                            <img src="@(op.ImageUrl ?? "/images/products/buoi-da-xanh.svg")" alt="" style="width:54px;height:54px;object-fit:contain;background:var(--mint-bg);border-radius:8px;padding:4px;" />
+                            <div style="flex:1;">
+                                <div style="font-weight:700;font-size:0.9rem;">@op.ProductName</div>
+                                <div style="font-size:0.82rem;color:#008f3f;font-weight:700;">@op.ReferencePrice.ToString("N0") đ / @op.Unit</div>
+                            </div>
+                            <a asp-controller="Catalog" asp-action="Details" asp-route-id="@op.ProductId" class="btn btn-outline btn-sm">Xem</a>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+
+    <!-- TAB 2: NHẬT KÝ SẢN XUẤT ĐIỆN TỬ -->
+    <div id="tab-diary" class="tab-pane">
+        <h2 class="print-section-title">2. Nhật ký canh tác, thu hoạch & đóng gói</h2>
+        @if (b.PackagingRecords.Any())
+        {
+            <div class="card-surface" style="margin-bottom:18px;">
+                <h3 style="margin-top:0;font-size:1.05rem;">Quy cách sơ chế & Đóng gói xuất xưởng</h3>
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Ngày đóng gói</th>
+                                <th>Quy cách bao bì</th>
+                                <th>Khối lượng</th>
+                                <th>Số kiện</th>
+                                <th>Đơn vị thực hiện</th>
+                                <th>Ghi chú</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var pk in b.PackagingRecords.OrderByDescending(x => x.PackagingDate))
+                            {
+                                <tr>
+                                    <td><strong>@pk.PackagingDate.ToString("dd/MM/yyyy HH:mm")</strong></td>
+                                    <td>@pk.PackageType</td>
+                                    <td>@pk.Quantity.ToString("N0") @b.Unit</td>
+                                    <td><span class="badge-status st-good">@pk.PackageCount kiện</span></td>
+                                    <td>@pk.Performer?.Organization?.OrganizationName</td>
+                                    <td>@pk.Notes</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        }
+
+        <div class="card-surface">
+            <h3 style="margin-top:0;font-size:1.05rem;">Nhật ký điện tử theo trình tự thời gian</h3>
+            @if (!b.HarvestRecords.Any() && !b.CultivationRecords.Any())
+            {
+                <p style="color:#64748b;margin:0;">Chưa có dữ liệu nhật ký canh tác hoặc thu hoạch được cập nhật cho lô hàng này.</p>
+            }
+            else
+            {
+                <div class="timeline">
+                    @foreach (var hv in b.HarvestRecords.OrderByDescending(x => x.HarvestDate))
+                    {
+                        <div class="timeline-item" style="background:var(--mint-bg);border-color:var(--mint-border);">
+                            <span class="timeline-dot"></span>
+                            <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;">
+                                <strong style="color:#063f2c;">Thu hoạch lô hàng — Sản lượng: @hv.Quantity.ToString("N0") @hv.Unit</strong>
+                                <span class="badge-status st-good">@hv.HarvestDate.ToString("dd/MM/yyyy")</span>
+                            </div>
+                            <div style="font-size:0.86rem;margin-top:4px;">@hv.Notes</div>
+                            <div style="font-size:0.78rem;color:#64748b;margin-top:4px;">Phụ trách: @hv.Performer?.FullName</div>
+                        </div>
+                    }
+
+                    @foreach (var cv in b.CultivationRecords.OrderByDescending(x => x.ActivityDate))
+                    {
+                        <div class="timeline-item">
+                            <span class="timeline-dot"></span>
+                            <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;">
+                                <strong>@cv.ActivityType</strong>
+                                <span style="font-size:0.8rem;font-weight:700;color:#008f3f;">@cv.ActivityDate.ToString("dd/MM/yyyy")</span>
+                            </div>
+                            <div style="font-size:0.86rem;margin:5px 0;">@cv.Description</div>
+                            <div style="font-size:0.82rem;color:#475569;">
+                                <strong>Vật tư sử dụng:</strong> @cv.MaterialsUsed
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- TAB 3: CHỨNG NHẬN & KIỂM ĐỊNH -->
+    <div id="tab-certs" class="tab-pane">
+        <h2 class="print-section-title">3. Chứng nhận chất lượng & Kiểm định</h2>
+        <div class="card-surface">
+            <h3 style="margin-top:0;font-size:1.05rem;">Hồ sơ kiểm nghiệm & Chứng chỉ chất lượng</h3>
+            @if (!b.QualityInspections.Any())
+            {
+                <p style="color:#64748b;">Đang cập nhật chứng thư kiểm nghiệm cho lô sản phẩm này.</p>
+            }
+            else
+            {
+                <div style="display:flex;flex-direction:column;gap:12px;">
+                    @foreach (var ins in b.QualityInspections.OrderByDescending(x => x.InspectionDate))
+                    {
+                        bool passed = ins.Result == "Đạt";
+                        <div style="border:1px solid @(passed ? "#b7ebc9" : "#fca5a5");background:@(passed ? "#f3faf6" : "#fef2f2");border-radius:12px;padding:15px;">
+                            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+                                <strong>@ins.InspectionType</strong>
+                                <span class="badge-status @(passed ? "st-good" : "st-danger")">@ins.Result</span>
+                            </div>
+                            <div style="font-size:0.83rem;color:#475569;margin:5px 0;">
+                                Tổ chức chứng nhận: <strong>@ins.InspectorOrganization?.OrganizationName</strong> • Ngày cấp: <strong>@ins.InspectionDate.ToString("dd/MM/yyyy")</strong>
+                            </div>
+                            <p style="margin:6px 0;font-size:0.88rem;">@ins.Details</p>
+                            @if (!string.IsNullOrWhiteSpace(ins.AttachmentUrl))
+                            {
+                                <div style="font-size:0.8rem;color:#008f3f;font-weight:700;">📄 Số hiệu chứng thư: @ins.AttachmentUrl</div>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- TAB 4: NHẬT KÝ GIAO DỊCH & VẬN CHUYỂN -->
+    <div id="tab-journey" class="tab-pane">
+        <h2 class="print-section-title">4. Nhật ký vận chuyển & Phân phối</h2>
+        <div class="card-surface">
+            <h3 style="margin-top:0;font-size:1.05rem;">Hành trình phân phối đến điểm bán lẻ</h3>
+            @if (!b.BatchTransfers.Any())
+            {
+                <p style="color:#64748b;">Lô hàng hiện đang lưu kho tại cơ sở sản xuất/sơ chế.</p>
+            }
+            else
+            {
+                <div class="timeline">
+                    @foreach (var tr in b.BatchTransfers.OrderBy(x => x.TransferDate))
+                    {
+                        <div class="timeline-item">
+                            <span class="timeline-dot"></span>
+                            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+                                <div>
+                                    <strong>@tr.FromOrganization?.OrganizationName</strong>
+                                    <span style="color:#00b14f;font-weight:800;margin:0 8px;">→</span>
+                                    <strong>@tr.ToOrganization?.OrganizationName</strong>
+                                </div>
+                                <span class="badge-status @(tr.Status == "Đã tiếp nhận" ? "st-good" : "st-info")">@tr.Status</span>
+                            </div>
+                            <div style="display:flex;gap:18px;flex-wrap:wrap;font-size:0.83rem;margin-top:6px;color:#475569;">
+                                <span>Khối lượng: <strong>@tr.Quantity.ToString("N0") @tr.Unit</strong></span>
+                                <span>Xuất kho: <strong>@tr.TransferDate.ToString("dd/MM/yyyy HH:mm")</strong></span>
+                                <span>Tiếp nhận: <strong>@(tr.ReceivedDate?.ToString("dd/MM/yyyy HH:mm") ?? "Đang vận chuyển")</strong></span>
+                            </div>
+                            @if (!string.IsNullOrWhiteSpace(tr.DeliveryNote))
+                            {
+                                <div style="margin-top:5px;font-size:0.82rem;color:#64748b;">@tr.DeliveryNote</div>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+</div>

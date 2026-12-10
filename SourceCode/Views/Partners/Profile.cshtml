@@ -1,0 +1,120 @@
+@model PartnerProfileViewModel
+@{
+    var o = Model.Organization;
+    ViewData["Title"] = o.OrganizationName;
+}
+
+<div class="container-app" style="padding-top:22px;">
+    <div class="breadcrumb-bar">
+        <a asp-controller="Home" asp-action="Index">Trang chủ</a>
+        <span>›</span>
+        <a asp-action="Index">Đơn vị liên kết</a>
+        <span>›</span>
+        <span>@o.OrganizationName</span>
+    </div>
+
+    <div class="verified-shield-banner">
+        <div style="flex:1;min-width:260px;">
+            <span class="badge-status" style="background:rgba(255,255,255,0.2);color:#fff;margin-bottom:8px;">@o.OrganizationType • Đã xác thực pháp lý</span>
+            <h1 style="margin:0 0 6px;font-size:1.45rem;">@o.OrganizationName</h1>
+            <div style="font-size:0.88rem;opacity:0.94;">📍 @o.Address • 📞 @o.PhoneNumber • ✉️ @o.Email</div>
+            <p style="margin:8px 0 0;font-size:0.88rem;opacity:0.92;">@o.Description</p>
+        </div>
+        <div style="width:94px;height:94px;background:#fff;padding:5px;border-radius:12px;flex-shrink:0;">
+            @Html.Raw(Model.ProfileQrSvg)
+        </div>
+    </div>
+
+    <div class="kpi-grid">
+        <div class="kpi-card">
+            <div><div class="kpi-value">@Model.Products.Count</div><div class="kpi-label">Sản phẩm sở hữu</div></div>
+            <span style="font-size:1.6rem;">🌿</span>
+        </div>
+        <div class="kpi-card">
+            <div><div class="kpi-value">@Model.Batches.Count</div><div class="kpi-label">Lô hàng định danh</div></div>
+            <span style="font-size:1.6rem;">📦</span>
+        </div>
+        <div class="kpi-card">
+            <div><div class="kpi-value">@Model.InspectionCount</div><div class="kpi-label">Hồ sơ kiểm định</div></div>
+            <span style="font-size:1.6rem;">🔬</span>
+        </div>
+        <div class="kpi-card">
+            <div><div class="kpi-value">@Model.TransferCount</div><div class="kpi-label">Giao dịch vận chuyển</div></div>
+            <span style="font-size:1.6rem;">🚚</span>
+        </div>
+    </div>
+
+    <div class="trace-tabs">
+        <button type="button" class="trace-tab-btn active" onclick="switchTraceTab('p-batches', this)">Lô hàng đã công bố (@Model.Batches.Count)</button>
+        <button type="button" class="trace-tab-btn" onclick="switchTraceTab('p-diary', this)">Nhật ký sản xuất gần đây (@Model.RecentDiaryEntries.Count)</button>
+    </div>
+
+    <div id="p-batches" class="tab-pane active">
+        <div class="card-surface">
+            @if (!Model.Batches.Any())
+            {
+                <p style="color:#64748b;">Đơn vị tham gia chuỗi cung ứng với vai trò <strong>@o.OrganizationType</strong>.</p>
+            }
+            else
+            {
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Mã lô</th>
+                                <th>Sản phẩm</th>
+                                <th>Ngày sản xuất</th>
+                                <th>Sản lượng</th>
+                                <th>Trạng thái</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var b in Model.Batches)
+                            {
+                                var qr = b.BatchQRCodes.FirstOrDefault(q => q.IsActive);
+                                string badgeCls = b.Status == "Đang thu hồi" || b.Status == "Cảnh báo sự cố"
+                                    ? "st-danger"
+                                    : (b.Status == "Đang phân phối" || b.Status == "Đạt kiểm định" ? "st-good" : "st-info");
+                                <tr>
+                                    <td><strong>@b.BatchCode</strong></td>
+                                    <td>@b.Product?.ProductName</td>
+                                    <td>@b.ProductionDate.ToString("dd/MM/yyyy")</td>
+                                    <td>@b.InitialQuantity.ToString("N0") @b.Unit</td>
+                                    <td><span class="badge-status @badgeCls">@b.Status</span></td>
+                                    <td style="text-align:right;"><a asp-controller="Trace" asp-action="Batch" asp-route-id="@(qr?.QRToken ?? b.BatchCode)" class="btn btn-primary btn-sm">Truy xuất</a></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div id="p-diary" class="tab-pane">
+        <div class="card-surface">
+            @if (!Model.RecentDiaryEntries.Any())
+            {
+                <p style="color:#64748b;">Chưa có bản ghi nhật ký công khai.</p>
+            }
+            else
+            {
+                <div class="timeline">
+                    @foreach (var d in Model.RecentDiaryEntries)
+                    {
+                        <div class="timeline-item">
+                            <span class="timeline-dot"></span>
+                            <div style="display:flex;justify-content:space-between;flex-wrap:wrap;">
+                                <strong>@d.ActivityType — <span style="color:#008f3f;">@d.Batch?.Product?.ProductName (@d.Batch?.BatchCode)</span></strong>
+                                <span style="font-size:0.8rem;color:#64748b;">@d.ActivityDate.ToString("dd/MM/yyyy")</span>
+                            </div>
+                            <p style="margin:5px 0;font-size:0.86rem;">@d.Description</p>
+                            <div style="font-size:0.81rem;color:#475569;">Vật tư: <strong>@d.MaterialsUsed</strong></div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+</div>
