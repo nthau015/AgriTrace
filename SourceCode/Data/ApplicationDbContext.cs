@@ -25,6 +25,7 @@ public class ApplicationDbContext : DbContext
     public DbSet<RecallCase> RecallCases => Set<RecallCase>();
     public DbSet<RecallRecipient> RecallRecipients => Set<RecallRecipient>();
     public DbSet<UserScanHistory> UserScanHistories => Set<UserScanHistory>();
+    public DbSet<QrScanLog> QrScanLogs { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

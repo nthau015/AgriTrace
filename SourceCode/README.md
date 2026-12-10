@@ -12,14 +12,6 @@ Giải pháp quản lý vùng sản xuất, số hóa nhật ký canh tác đi�
 ---
 
 ## 2. Hướng dẫn khởi chạy
-
-### Chạy bằng .NET CLI
-```powershell
-cd C:\Users\Admin\.gemini\antigravity\scratch\AgriTraceSystem
-dotnet run
-```
-Truy cập ứng dụng tại: **`http://localhost:5088`**
-
 ### Mở trên Visual Studio
 1. Mở `AgriTraceSystem.sln`.
 2. Kiểm tra chuỗi kết nối SQL Server trong `appsettings.json`.

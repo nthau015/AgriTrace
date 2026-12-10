@@ -170,9 +170,35 @@ public class TraceController : Controller
             }
         }
 
+        string tokenOrCode = activeQr?.QRToken ?? batch.BatchCode;
+
+        // 1. Lưu log mỗi lần quét (kể cả khách không đăng nhập)
+        var ipAddress = HttpContext.Connection.RemoteIpAddress?.ToString();
+        var userAgent = Request.Headers["User-Agent"].ToString();
+
+        _db.QrScanLogs.Add(new QrScanLog
+        {
+            QrCode = tokenOrCode,
+            ScannedAt = DateTime.UtcNow,
+            IpAddress = ipAddress,
+            UserAgent = userAgent
+        });
+
         await _db.SaveChangesAsync();
 
-        string tokenOrCode = activeQr?.QRToken ?? batch.BatchCode;
+        // 2. Kiểm tra dấu hiệu sao chép / làm giả tem QR
+        var recentTime = DateTime.UtcNow.AddHours(-24);
+        var totalScans = await _db.QrScanLogs.CountAsync(x => x.QrCode == tokenOrCode);
+        var distinctIps = await _db.QrScanLogs
+            .Where(x => x.QrCode == tokenOrCode && x.ScannedAt >= recentTime)
+            .Select(x => x.IpAddress)
+            .Distinct()
+            .CountAsync();
+
+        ViewBag.TotalQrScans = totalScans;
+        ViewBag.ShowFakeWarning = totalScans > 5 || distinctIps > 3;
+
+
         string traceUrl = $"{Request.Scheme}://{Request.Host}/Trace/Batch/{tokenOrCode}";
         var activeRecall = batch.RecallCases
             .OrderByDescending(r => r.StartDate)

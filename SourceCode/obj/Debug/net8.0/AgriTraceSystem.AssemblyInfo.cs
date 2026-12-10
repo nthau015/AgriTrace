@@ -11,10 +11,11 @@
 using System;
 using System.Reflection;
 
+[assembly: Microsoft.Extensions.Configuration.UserSecrets.UserSecretsIdAttribute("b43a44e3-c379-467d-93ce-e9649a54747f")]
 [assembly: System.Reflection.AssemblyCompanyAttribute("AgriTraceSystem")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+ea6f292d50e584e9d62fa02efaebc37a11ab5aa6")]
 [assembly: System.Reflection.AssemblyProductAttribute("AgriTraceSystem")]
 [assembly: System.Reflection.AssemblyTitleAttribute("AgriTraceSystem")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

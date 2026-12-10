@@ -12,7 +12,7 @@
     <title>@ViewData["Title"] - AgriTrace</title>
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
-<body>
+<body style="display:flex; flex-direction:column; min-height:100vh; margin:0;">
     <header class="site-header">
         <div class="container-app topbar-inner">
             <a asp-controller="Home" asp-action="Index" class="brand-logo">
@@ -53,7 +53,7 @@
         </div>
     </header>
 
-    <main>
+    <main style="flex:1;">
         @if (TempData["Success"] != null)
         {
             <div class="container-app" style="margin-top:16px;">

@@ -39,6 +39,18 @@
             <span class="shield-badge-white">✓ Verified</span>
         </div>
     }
+    @if (ViewBag.ShowFakeWarning == true)
+    {
+        <div style="background:#fffbeb;border:1px solid #f59e0b;color:#92400e;border-radius:12px;padding:14px 18px;margin-bottom:16px;display:flex;align-items:flex-start;gap:12px;">
+            <div style="font-size:1.35rem;line-height:1;">⚠️</div>
+            <div>
+                <div style="font-weight:800;font-size:0.98rem;margin-bottom:3px;">Cảnh báo nghi ngờ sao chép / làm giả tem QR</div>
+                <div style="font-size:0.86rem;">
+                    Mã tem này đã được tra cứu nhiều lần (<strong>@ViewBag.TotalQrScans lượt</strong>), vui lòng kiểm tra kỹ tính nguyên vẹn của bao bì và đối chiếu thông tin sản phẩm trước khi sử dụng.
+                </div>
+            </div>
+        </div>
+    }
 
     <div class="gs1-bar no-print">
         <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">

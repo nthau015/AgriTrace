@@ -6,6 +6,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>AgriTraceSystem</RootNamespace>
+    <UserSecretsId>b43a44e3-c379-467d-93ce-e9649a54747f</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>

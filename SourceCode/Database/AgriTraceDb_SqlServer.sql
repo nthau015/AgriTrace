@@ -250,4 +250,14 @@ CREATE TABLE [dbo].[RecallRecipients] (
     CONSTRAINT [FK_RecallRecipients_Organizations]  FOREIGN KEY ([OrganizationId]) REFERENCES [dbo].[Organizations]([OrganizationId]),
     CONSTRAINT [FK_RecallRecipients_BatchTransfers] FOREIGN KEY ([TransferId])     REFERENCES [dbo].[BatchTransfers]([TransferId])
 );
+-- 16. QrScanLogs
+IF OBJECT_ID(N'dbo.QrScanLogs', N'U') IS NULL
+CREATE TABLE [dbo].[QrScanLogs] (
+    [Id]        INT           IDENTITY(1,1) NOT NULL PRIMARY KEY,
+    [QrCode]    NVARCHAR(255) NOT NULL,
+    [ScannedAt] DATETIME2     NOT NULL DEFAULT GETUTCDATE(),
+    [IpAddress] NVARCHAR(100) NULL,
+    [UserAgent] NVARCHAR(500) NULL
+);
+GO
 GO
